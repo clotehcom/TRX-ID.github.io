@@ -1,0 +1,2590 @@
+
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DX-POC Digital HT — LCD Console v3</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg-void: #050706;
+      --chassis-top: #141916;
+      --chassis-bot: #0a0d0b;
+      --chassis-edge: #232c26;
+      --screen-bg: #040806;
+      --screen-surface: #0a120e;
+      --screen-border: #1b2e22;
+      --lime: #a3ff12;
+      --lime-bright: #c4ff4d;
+      --lime-dim: #5d940b;
+      --lime-glow: rgba(163, 255, 18, 0.35);
+      --lime-soft: rgba(163, 255, 18, 0.12);
+      --tx-red: #ff3b30;
+      --tx-glow: rgba(255, 59, 48, 0.45);
+      --warn-amber: #ffbe0b;
+      --text-main: #eef5ee;
+      --text-muted: #728576;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, #132116 0%, #050706 60%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Rangka HT POC Taktis / Digital */
+    .ht-chassis {
+      width: 100%;
+      max-width: 392px;
+      background: linear-gradient(165deg, var(--chassis-top) 0%, var(--chassis-bot) 100%);
+      border: 2px solid var(--chassis-edge);
+      border-radius: 36px;
+      padding: 14px 15px 18px;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(163, 255, 18, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* Aksen Grip Samping HT */
+    .ht-chassis::before,
+    .ht-chassis::after {
+      content: '';
+      position: absolute;
+      top: 120px;
+      width: 4px;
+      height: 86px;
+      background: linear-gradient(180deg, #1b241e, #2b382f, #1b241e);
+      border-radius: 4px;
+    }
+    .ht-chassis::before { left: -6px; }
+    .ht-chassis::after  { right: -6px; }
+
+    /* Bar Atas HT */
+    .ht-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 8px 0;
+    }
+
+    .ht-brand {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--lime);
+      opacity: 0.9;
+    }
+
+    .led-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .led-indicator {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #1c241f;
+      border: 1px solid #090d0a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+      transition: all 0.15s ease;
+    }
+    .led-indicator.rx {
+      background: var(--lime);
+      box-shadow: 0 0 12px var(--lime);
+    }
+    .led-indicator.tx {
+      background: var(--tx-red);
+      box-shadow: 0 0 14px var(--tx-red);
+    }
+    .led-indicator.connecting {
+      background: var(--warn-amber);
+      box-shadow: 0 0 10px var(--warn-amber);
+    }
+
+    /* Speaker Grill HT */
+    .speaker-grill {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 2px;
+    }
+    .speaker-grill span {
+      width: 32px;
+      height: 3px;
+      background: #050806;
+      border-radius: 2px;
+      box-shadow: inset 0 1px 1px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    /* Layar OLED Digital HT */
+    .ht-screen {
+      background: var(--screen-bg);
+      border: 2px solid #16231b;
+      outline: 1px solid #0b110d;
+      border-radius: 20px;
+      padding: 14px;
+      min-height: 572px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 36px rgba(163, 255, 18, 0.04);
+    }
+
+    /* Status Bar Digital ala HT POC */
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--screen-border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      letter-spacing: 0.6px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3a4a3e;
+    }
+    .dot.on   { background: var(--lime); box-shadow: 0 0 7px var(--lime); }
+    .dot.tx   { background: var(--tx-red); box-shadow: 0 0 7px var(--tx-red); }
+    .dot.warn { background: var(--warn-amber); box-shadow: 0 0 6px var(--warn-amber); }
+
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-chip {
+      background: var(--lime-soft);
+      border: 1px solid rgba(163, 255, 18, 0.35);
+      color: var(--lime);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+    }
+    .status-chip.rx-only {
+      background: rgba(255, 190, 11, 0.14);
+      border-color: rgba(255, 190, 11, 0.45);
+      color: var(--warn-amber);
+      display: none;
+    }
+    .status-chip.rx-only.show {
+      display: inline-block;
+    }
+
+    /* Switch View */
+    .view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    /* =========================
+       TAMPILAN 1: SETTING AWAL
+       ========================= */
+    .setup-title {
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--lime);
+      letter-spacing: 1.2px;
+      margin-bottom: 3px;
+    }
+    .setup-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 800;
+      color: #9ab39e;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: var(--screen-surface);
+      border: 1px solid var(--screen-border);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--lime);
+      box-shadow: 0 0 0 2px rgba(163, 255, 18, 0.14);
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field-hint {
+      font-size: 10px;
+      color: #5c7060;
+      line-height: 1.35;
+    }
+
+    .preview-card {
+      background: #08110c;
+      border: 1px dashed rgba(163, 255, 18, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 10px;
+    }
+    .preview-card span {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+    }
+    .preview-card b {
+      color: var(--lime);
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #8ee800 0%, #b5ff2e 100%);
+      color: #071203;
+      border: none;
+      border-radius: 11px;
+      padding: 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(163, 255, 18, 0.28);
+      transition: transform 0.08s ease;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* =========================
+       TAMPILAN 2: HALAMAN PTT
+       ========================= */
+    .freq-card {
+      background:
+        linear-gradient(180deg, rgba(163, 255, 18, 0.07) 0%, rgba(7, 13, 10, 0.95) 100%);
+      border: 1px solid rgba(163, 255, 18, 0.28);
+      border-radius: 14px;
+      padding: 14px 10px 12px;
+      text-align: center;
+      position: relative;
+    }
+    .freq-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+      padding: 0 4px;
+    }
+    .freq-main {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 6px;
+      margin: 2px 0;
+    }
+    .freq-value {
+      font-family: 'Courier New', monospace;
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--lime);
+      letter-spacing: 1px;
+      line-height: 1;
+      text-shadow: 0 0 18px var(--lime-glow);
+      text-align: center;
+    }
+    .freq-unit {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--lime-dim);
+      letter-spacing: 1px;
+    }
+    .freq-sub-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tone-badge {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--lime);
+      background: rgba(163, 255, 18, 0.1);
+      border: 1px solid rgba(163, 255, 18, 0.3);
+      padding: 2px 9px;
+      border-radius: 5px;
+      letter-spacing: 0.6px;
+    }
+
+    /* Banner Transmitter Aktif */
+    .tx-banner {
+      background: var(--screen-surface);
+      border: 1px solid var(--screen-border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+      min-height: 58px;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .tx-banner.rx-active {
+      background: rgba(163, 255, 18, 0.12);
+      border-color: var(--lime);
+      box-shadow: 0 0 14px rgba(163, 255, 18, 0.14);
+    }
+    .tx-banner.tx-active {
+      background: rgba(255, 59, 48, 0.16);
+      border-color: var(--tx-red);
+      box-shadow: 0 0 16px rgba(255, 59, 48, 0.2);
+    }
+    .tx-label {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+    }
+    .tx-banner.rx-active .tx-label { color: var(--lime); }
+    .tx-banner.tx-active .tx-label { color: #ff6b61; }
+    .tx-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* dB Meter Digital */
+    .db-box {
+      background: #070d0a;
+      border: 1px solid var(--screen-border);
+      border-radius: 11px;
+      padding: 9px 11px;
+    }
+    .db-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .db-title {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.9px;
+    }
+    .db-readout {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--lime);
+    }
+    .db-track {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: 3px;
+      height: 14px;
+    }
+    .db-seg {
+      height: 100%;
+      background: #122017;
+      border-radius: 2px;
+      transition: background 0.05s linear;
+    }
+    .db-seg.on-green { background: var(--lime); box-shadow: 0 0 6px var(--lime-glow); }
+    .db-seg.on-amber { background: #ffbe0b; box-shadow: 0 0 6px rgba(255, 190, 11, 0.45); }
+    .db-seg.on-red   { background: var(--tx-red); box-shadow: 0 0 6px var(--tx-glow); }
+    .db-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      color: #4f6354;
+      margin-top: 4px;
+    }
+
+    /* Tombol PTT Taktis HT POC */
+    .ptt-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 4px 0;
+    }
+    .btn-ptt {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: 5px solid #243828;
+      background:
+        radial-gradient(circle at 35% 28%, #1d2d21 0%, #0b130e 78%);
+      color: var(--lime);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.7),
+        0 0 0 2px rgba(163, 255, 18, 0.16),
+        inset 0 2px 6px rgba(255, 255, 255, 0.06);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-ptt .ptt-main {
+      font-family: 'Courier New', monospace;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px var(--lime-glow);
+    }
+    .btn-ptt .ptt-sub {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.7px;
+      text-align: center;
+      padding: 0 12px;
+    }
+    .btn-ptt.active {
+      border-color: #ff6b61;
+      background: radial-gradient(circle at 35% 30%, #ff453a 0%, #99120c 82%);
+      color: #ffffff;
+      transform: scale(0.95);
+      box-shadow:
+        0 0 34px var(--tx-glow),
+        inset 0 2px 8px rgba(255, 255, 255, 0.25);
+    }
+    .btn-ptt.active .ptt-main {
+      text-shadow: 0 0 10px rgba(255,255,255,0.45);
+    }
+    .btn-ptt.active .ptt-sub {
+      color: #ffdcd9;
+    }
+    .btn-ptt:disabled {
+      cursor: not-allowed;
+      border-color: #3a3117;
+      color: var(--warn-amber);
+      background: radial-gradient(circle at 35% 30%, #17150d 0%, #0a0b09 78%);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+    .btn-ptt:disabled .ptt-main {
+      text-shadow: none;
+    }
+    .ptt-hint {
+      font-size: 10px;
+      color: #536657;
+      text-align: center;
+    }
+
+    /* Footer Tombol Kecil HT */
+    .ops-pill {
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+    .ptt-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      border-top: 1px solid var(--screen-border);
+      padding-top: 9px;
+    }
+    .btn-mini {
+      background: var(--screen-surface);
+      border: 1px solid var(--screen-border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-mini.on {
+      background: rgba(163, 255, 18, 0.16);
+      border-color: var(--lime);
+      color: var(--lime);
+    }
+    .btn-mini.retry {
+      background: rgba(255, 190, 11, 0.14);
+      border-color: rgba(255, 190, 11, 0.5);
+      color: var(--warn-amber);
+    }
+    .btn-mini:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .btn-mini.danger {
+      color: #ff827a;
+      border-color: #3d1d1a;
+    }
+
+    /* Bagian Bawah Chassis */
+    .ht-bottom-strip {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      color: #536657;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .knob-bar {
+      width: 48px;
+      height: 4px;
+      background: #050806;
+      border-radius: 4px;
+    }
+
+    /* =========================
+       V6 ANALOG HT + RESPONSIVE
+       ========================= */
+    body {
+      min-height: 100dvh;
+      padding: clamp(8px, 2vw, 24px);
+    }
+
+    .ht-chassis {
+      width: 100%;
+      max-width: 430px;
+      min-height: min(92dvh, 780px);
+      border-radius: clamp(22px, 5vw, 38px);
+      padding: clamp(12px, 2.2vw, 18px);
+      gap: clamp(8px, 1.4vw, 12px);
+    }
+
+    .ht-screen {
+      min-height: 0;
+      flex: 1;
+      border-radius: clamp(14px, 3vw, 22px);
+      padding: clamp(10px, 2vw, 16px);
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(163, 255, 18, 0.025) 0px,
+          rgba(163, 255, 18, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        radial-gradient(circle at 50% 18%, #0e1d13 0%, #040806 72%);
+    }
+
+    .freq-card {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(163, 255, 18, 0.16), transparent 65%),
+        linear-gradient(180deg, #0c1710 0%, #060c08 100%);
+      border: 1px solid rgba(163, 255, 18, 0.36);
+      box-shadow:
+        inset 0 0 24px rgba(163, 255, 18, 0.08),
+        0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .analog-scale-wrap {
+      position: relative;
+      margin: 6px auto 4px;
+      width: 100%;
+      max-width: 320px;
+      height: 26px;
+      border-radius: 6px;
+      background: #050a07;
+      border: 1px solid rgba(163, 255, 18, 0.22);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 8px 3px;
+    }
+
+    .analog-ticks {
+      width: 100%;
+      height: 12px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(163, 255, 18, 0.55) 0px,
+        rgba(163, 255, 18, 0.55) 1px,
+        transparent 1px,
+        transparent 10px
+      );
+      opacity: 0.7;
+    }
+
+    .analog-needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2.5px;
+      background: var(--tx-red);
+      box-shadow: 0 0 8px var(--tx-glow);
+      transform: translateX(-50%);
+      transition: left 0.18s ease-out;
+    }
+
+    .freq-value {
+      font-size: clamp(34px, 9.5vw, 54px);
+    }
+
+    .btn-ptt {
+      width: clamp(132px, 34vw, 188px);
+      height: clamp(132px, 34vw, 188px);
+      border-width: 6px;
+      box-shadow:
+        0 16px 32px rgba(0, 0, 0, 0.78),
+        0 0 0 3px rgba(163, 255, 18, 0.2),
+        inset 0 0 0 6px #070c09,
+        inset 0 3px 10px rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-ptt .ptt-main {
+      font-size: clamp(24px, 6.5vw, 36px);
+    }
+
+    /* Desktop / PC wide layout: keep analog HT silhouette while giving breathing room */
+    @media (min-width: 860px) {
+      .ht-chassis {
+        max-width: 780px;
+        min-height: auto;
+        padding: 20px 24px 24px;
+      }
+
+      .view-ptt.active {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        grid-template-areas:
+          "freq stage"
+          "banner stage"
+          "meter footer";
+        gap: 14px;
+        align-items: center;
+      }
+
+      .view-ptt .freq-card { grid-area: freq; }
+      .view-ptt .tx-banner { grid-area: banner; }
+      .view-ptt .db-box { grid-area: meter; }
+      .view-ptt .ptt-stage { grid-area: stage; padding: 12px 0; }
+      .view-ptt > div:last-child { grid-area: footer; }
+
+      .view-setup.active .form-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .view-setup.active .field-row {
+        grid-column: 1 / -1;
+      }
+      .view-setup.active .field-hint {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Small phone / landscape safety */
+    @media (max-width: 360px) {
+      .ht-chassis::before,
+      .ht-chassis::after {
+        display: none;
+      }
+      .ptt-footer {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 4px;
+      }
+      .btn-mini {
+        padding: 8px 4px;
+        font-size: 9px;
+      }
+    }
+
+
+    /* =========================
+       V7 TABS: RADIO / ONLINE / QSO LOG
+       ========================= */
+    .ht-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+      background: #050907;
+      border: 1px solid var(--screen-border);
+      border-radius: 9px;
+      padding: 4px;
+    }
+    .ht-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ht-tab-btn.active {
+      background: var(--lime-soft);
+      border-color: rgba(163, 255, 18, 0.45);
+      color: var(--lime);
+      box-shadow: inset 0 0 10px rgba(163, 255, 18, 0.1);
+    }
+
+    .subtab-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+      min-height: 0;
+    }
+    .subtab-panel.active {
+      display: flex;
+    }
+
+    .panel-card {
+      background: var(--screen-surface);
+      border: 1px solid var(--screen-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 280px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--screen-border);
+      padding-bottom: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--lime);
+      letter-spacing: 0.7px;
+    }
+    .ops-list, .qso-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      max-height: 360px;
+      padding-right: 2px;
+    }
+    .op-item, .qso-item {
+      background: #060c09;
+      border: 1px solid #16261c;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+    }
+    .op-item.speaking {
+      border-color: var(--lime);
+      background: rgba(163, 255, 18, 0.08);
+    }
+    .op-name {
+      color: var(--text-main);
+      font-weight: 900;
+      font-size: 11px;
+    }
+    .op-meta {
+      color: var(--text-muted);
+      font-size: 9px;
+      margin-top: 2px;
+    }
+    .op-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 900;
+      background: rgba(163, 255, 18, 0.14);
+      color: var(--lime);
+      border: 1px solid rgba(163, 255, 18, 0.35);
+      white-space: nowrap;
+    }
+    .op-badge.tx {
+      background: rgba(255, 59, 48, 0.18);
+      color: #ff776e;
+      border-color: rgba(255, 59, 48, 0.5);
+    }
+
+    .qso-item {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .qso-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .qso-dir {
+      font-size: 8px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .qso-dir.rx {
+      background: rgba(163, 255, 18, 0.14);
+      color: var(--lime);
+    }
+    .qso-dir.tx {
+      background: rgba(255, 59, 48, 0.16);
+      color: #ff776e;
+    }
+    .qso-note-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .qso-note-row input {
+      flex: 1;
+      background: #050a07;
+      border: 1px solid var(--screen-border);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11px;
+      outline: none;
+    }
+    .qso-note-row input:focus {
+      border-color: var(--lime);
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      padding: 22px 10px;
+      border: 1px dashed #19291f;
+      border-radius: 8px;
+    }
+
+    @media (min-width: 860px) {
+      .ht-tabs {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+      }
+      .subtab-panel.active.is-side {
+        grid-column: 1 / -1;
+      }
+      .ops-list, .qso-list {
+        max-height: 430px;
+      }
+    }
+
+
+    /* DX-POC responsive app shell: no simulated HT frame */
+    :root {
+      color-scheme: dark;
+      --app-bg: #080d0b;
+      --app-surface: #101915;
+      --app-surface-2: #141f19;
+      --app-border: #26372c;
+      --app-text: #edf5ef;
+      --app-muted: #91a398;
+      --lime: #a3ff12;
+      --lime-bright: #c4ff4d;
+      --lime-dim: #78b51b;
+      --lime-soft: rgba(163,255,18,.12);
+      --screen-bg: #0c1510;
+      --screen-surface: #121e17;
+      --screen-border: #2b4032;
+      --text-main: var(--app-text);
+      --text-muted: var(--app-muted);
+    }
+    body {
+      display:block; min-height:100dvh; padding:clamp(12px,2.5vw,32px);
+      color:var(--app-text); background:var(--app-bg);
+      background-image:radial-gradient(ellipse at 50% -15%, rgba(82,145,75,.16), transparent 55%);
+    }
+    .ht-chassis {
+      width:min(100%, 1440px); max-width:1440px; min-height:0; margin:0 auto;
+      padding:0; gap:18px; border:0; border-radius:0; box-shadow:none;
+      background:transparent; display:flex;
+    }
+    .ht-chassis::before,.ht-chassis::after,.speaker-grill,.ht-bottom-strip {display:none!important}
+    .ht-top-bar {padding:0 0 14px; border-bottom:1px solid var(--app-border); min-height:48px}
+    .ht-brand {font-family:inherit; font-size:16px; letter-spacing:1.3px; color:var(--lime)}
+    .brand-sub {color:var(--app-muted); font-size:11px; font-weight:700}
+    .header-actions {display:flex; align-items:center; gap:16px}
+    .theme-toggle {border:1px solid var(--app-border); background:var(--app-surface); color:var(--app-text); border-radius:999px; padding:8px 13px; font-weight:800; font-size:12px; cursor:pointer}
+    .ht-screen {width:100%; min-height:0; flex:1; padding:0; overflow:visible; border:0; outline:0; border-radius:0; background:transparent; box-shadow:none; gap:16px}
+    .status-strip {padding:10px 14px; margin:0; border:1px solid var(--app-border); border-radius:12px; background:var(--app-surface); font-size:11px}
+    .view {gap:16px}
+    .setup-title {font-family:inherit; font-size:18px}
+    .setup-sub {font-size:13px; max-width:760px}
+    .form-stack {gap:14px}
+    .field label {color:var(--app-muted); font-size:11px}
+    .field input,.field select,.qso-note-row input {background:var(--app-surface); border-color:var(--app-border); min-height:44px}
+    .preview-card,.freq-card,.db-box,.panel-card,.tx-banner {background:var(--app-surface); border-color:var(--app-border); box-shadow:none}
+    .freq-card {padding:clamp(18px,2vw,28px)}
+    .freq-value {font-size:clamp(38px,5vw,64px)}
+    .analog-scale-wrap {background:var(--app-surface-2)}
+    .ptt-stage {padding:14px 0}
+    .btn-ptt {width:clamp(140px,17vw,190px); height:clamp(140px,17vw,190px); background:var(--app-surface-2); border-color:var(--app-border); box-shadow:0 10px 30px rgba(0,0,0,.25), inset 0 0 0 5px var(--app-bg)}
+    .ht-tabs {background:var(--app-surface); border-color:var(--app-border); padding:5px; gap:7px}
+    .ht-tab-btn {font-family:inherit; font-size:11px; padding:10px 8px}
+    .panel-card {min-height:300px}
+    .op-item,.qso-item {background:var(--app-surface-2); border-color:var(--app-border)}
+    .empty-state {border-color:var(--app-border)}
+    .btn-mini {font-family:inherit; min-height:38px; background:var(--app-surface-2); border-color:var(--app-border)}
+    .btn-primary {font-family:inherit; min-height:48px}
+
+    .view-ptt #panel-radio > .freq-card {order:1}
+    .view-ptt #panel-radio > .db-box {order:2}
+    .view-ptt #panel-radio > .tx-banner {order:3}
+    .view-ptt #panel-radio > .ptt-stage {order:4}
+    .view-ptt #panel-radio > div:last-child {order:5}
+
+    @media(min-width:860px) {
+      .ht-chassis {max-width:1440px; padding:0}
+      .view-ptt.active {grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr); gap:18px; align-items:stretch}
+      .view-ptt .freq-card {min-height:190px}
+      .view-ptt .ptt-stage {background:var(--app-surface); border:1px solid var(--app-border); border-radius:14px}
+      .view-ptt .tx-banner,.view-ptt .db-box {min-height:100px}
+      .view-setup.active .form-stack {grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+      .view-setup.active .field-row {grid-column:1/-1}
+    }
+    @media(max-width:600px) {
+      body {padding:12px}
+      .ht-top-bar {align-items:flex-start; gap:10px}
+      .ht-brand {font-size:14px}
+      .brand-sub {display:block; margin-top:3px; font-size:9px}
+      .header-actions {gap:8px; flex-direction:column-reverse; align-items:flex-end}
+      .led-wrap {font-size:9px}
+      .status-strip {font-size:9px; padding:9px}
+      .freq-value {font-size:clamp(34px,10vw,48px)}
+      .btn-ptt {width:148px;height:148px}
+      .panel-card {min-height:240px}
+    }
+    @media(max-width:360px) { .ht-tabs {gap:2px}.ht-tab-btn {font-size:9px;padding:8px 3px} }
+
+    /* Light theme */
+    [data-theme="light"] {
+      color-scheme:light;
+      --app-bg:#f2f5f1; --app-surface:#ffffff; --app-surface-2:#edf2ec;
+      --app-border:#d5dfd4; --app-text:#1c2a20; --app-muted:#657568;
+      --lime:#397d16; --lime-bright:#4c941e; --lime-dim:#54852e;
+      --lime-soft:rgba(68,137,31,.10); --screen-bg:#fff; --screen-surface:#f5f8f3; --screen-border:#d5dfd4;
+    }
+    [data-theme="light"] body {background:var(--app-bg); background-image:radial-gradient(ellipse at 50% -15%, rgba(91,155,72,.12), transparent 58%)}
+    [data-theme="light"] .ht-screen {background:transparent}
+    [data-theme="light"] .freq-card {background:linear-gradient(180deg,#fff,#f2f7ef); border-color:#cbdcc4}
+    [data-theme="light"] .freq-value {text-shadow:none}
+    [data-theme="light"] .analog-scale-wrap {background:#e9f0e6; border-color:#cbdcc4}
+    [data-theme="light"] .analog-ticks {background:repeating-linear-gradient(90deg,rgba(57,125,22,.55) 0 1px,transparent 1px 10px)}
+    [data-theme="light"] .db-box {background:#fff}
+    [data-theme="light"] .db-seg {background:#e2e9df}
+    [data-theme="light"] .op-item,[data-theme="light"] .qso-item {background:#f7faf5; border-color:#dce5d8}
+    [data-theme="light"] .ht-tabs {background:#e9f0e6}
+    [data-theme="light"] .tx-banner {background:#f7faf5}
+    [data-theme="light"] .btn-ptt {background:radial-gradient(circle at 35% 28%,#fff,#e8f0e4 80%); color:#397d16; border-color:#cbdcc4; box-shadow:0 10px 24px rgba(34,58,31,.12),inset 0 0 0 5px #e8eee5}
+    [data-theme="light"] .btn-ptt .ptt-sub {color:#68796b}
+    [data-theme="light"] .btn-ptt.active {background:radial-gradient(circle at 35% 30%,#ff6259,#b81d16 82%); color:#fff}
+    [data-theme="light"] .btn-primary {background:linear-gradient(135deg,#6ebc38,#a2df72); color:#13240d; box-shadow:0 5px 16px rgba(74,137,41,.16)}
+    [data-theme="light"] .status-chip {color:#397d16}
+    [data-theme="light"] .status-chip.rx-only {color:#9b6900}
+    [data-theme="light"] .tx-label {color:#657568}
+
+
+
+    /* ANALOG INSTRUMENT REDESIGN: warm dial, engraved scale, physical controls */
+    :root {
+      --dial-ink:#283127;
+      --dial-paper:#e8dfc5;
+      --dial-paper-hi:#f5eedb;
+      --dial-brass:#a8874d;
+      --dial-needle:#b73527;
+      --analog-accent:#d3a75d;
+    }
+    .freq-card {
+      position:relative;
+      overflow:hidden;
+      border:1px solid #796746!important;
+      border-radius:18px!important;
+      background:linear-gradient(145deg,#30372f 0%,#171d18 55%,#0e130f 100%)!important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 -10px 24px rgba(0,0,0,.32), 0 12px 28px rgba(0,0,0,.24)!important;
+    }
+    .freq-card::before {
+      content:"ANALOG TUNING / VFO";
+      display:block;
+      margin:-2px 0 13px;
+      color:#d8c69c;
+      font:800 10px/1.2 'Courier New',monospace;
+      letter-spacing:2px;
+    }
+    .freq-top-row {color:#c7b78f!important; letter-spacing:1px}
+    .freq-value {
+      color:#f2e6c8!important;
+      font-family:'Courier New',monospace!important;
+      font-weight:900;
+      letter-spacing:1px;
+      text-shadow:0 0 14px rgba(211,167,93,.18)!important;
+    }
+    .freq-unit {color:#d3a75d!important}
+    .analog-scale-wrap {
+      max-width:100%!important;
+      height:76px!important;
+      margin:14px 0 9px!important;
+      padding:0 14px 13px!important;
+      align-items:flex-end!important;
+      border:5px solid #75613d!important;
+      border-bottom-width:8px!important;
+      border-radius:12px 12px 5px 5px!important;
+      background:linear-gradient(180deg,var(--dial-paper-hi),var(--dial-paper))!important;
+      box-shadow:inset 0 2px 8px rgba(40,35,22,.25),0 2px 0 #090d0a!important;
+    }
+    .analog-scale-wrap::before {
+      content:"0      2      4      6      8      10";
+      position:absolute;
+      top:7px;left:15px;right:15px;
+      color:var(--dial-ink);
+      font:700 10px 'Courier New',monospace;
+      letter-spacing:clamp(3px,1.5vw,10px);
+      white-space:pre;
+      text-align:center;
+    }
+    .analog-ticks {
+      height:28px!important;
+      opacity:1!important;
+      background:repeating-linear-gradient(90deg,#343b30 0 1px,transparent 1px 5%),repeating-linear-gradient(90deg,transparent 0 24px,#343b30 24px 25px,transparent 25px 48px)!important;
+      border-bottom:1px solid #343b30;
+    }
+    .analog-needle {
+      top:17px!important;bottom:10px!important;
+      width:3px!important;
+      background:var(--dial-needle)!important;
+      box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 7px rgba(183,53,39,.4)!important;
+      transform:translateX(-50%) rotate(0deg);
+      transform-origin:bottom center;
+    }
+    .tone-badge {background:#e7d7ad!important;color:#453a25!important;border:1px solid #a8874d!important}
+    .btn-ptt {
+      border:7px solid #6e5b3b!important;
+      background:radial-gradient(circle at 34% 27%,#f0d69d 0%,#b38b4d 48%,#594326 100%)!important;
+      color:#302516!important;
+      box-shadow:0 10px 0 #302719,0 16px 28px rgba(0,0,0,.35),inset 0 3px 7px rgba(255,255,255,.45),inset 0 -8px 12px rgba(0,0,0,.25)!important;
+    }
+    .btn-ptt .ptt-main {color:#2f281d!important;text-shadow:0 1px rgba(255,255,255,.35)!important}
+    .btn-ptt .ptt-sub {color:#463821!important}
+    .btn-ptt:active,.btn-ptt.active {transform:translateY(5px) scale(.97)!important;box-shadow:0 3px 0 #302719,0 8px 16px rgba(0,0,0,.3)!important}
+    .qso-item {display:block!important;padding:13px 14px!important;border-radius:10px!important}
+    .qso-message {font:500 15px/1.55 system-ui,sans-serif;color:var(--app-text);overflow-wrap:anywhere}
+    .qso-sender {font-weight:850;font-size:15px;color:var(--app-text)}
+    .qso-separator {font-weight:700;color:var(--app-muted)}
+    .qso-message-text {font-size:15px;font-weight:500;color:var(--app-text)}
+    .qso-meta-line {display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:8px;padding-top:7px;border-top:1px solid var(--app-border);font:600 11px system-ui,sans-serif;color:var(--app-muted)}
+    .qso-meta-line time {margin-left:auto;font-variant-numeric:tabular-nums}
+    .qso-meta-line .qso-dir {font:900 10px 'Courier New',monospace;padding:3px 7px}
+    [data-theme="light"] .freq-card {background:linear-gradient(145deg,#55594f,#30372f 65%,#1d241e)!important;border-color:#927b51!important}
+    [data-theme="light"] .freq-value {color:#f2e6c8!important}
+    [data-theme="light"] .qso-message,[data-theme="light"] .qso-message-text,[data-theme="light"] .qso-sender {color:#1c2a20}
+    @media(max-width:600px) {
+      .analog-scale-wrap {height:68px!important}
+      .qso-message,.qso-message-text,.qso-sender {font-size:14px}
+    }
+
+  
+    /* DIGITAL HT DISPLAY — mengikuti referensi layar radio */
+    :root { --lcd-bg:#06111b; --lcd-panel:#0a1d2b; --lcd-line:#17435a; --lcd-ink:#d9f5ff; --lcd-accent:#39e0bd; --lcd-muted:#83a9b8; }
+    body {background:#030b12!important;color:var(--lcd-ink)!important}
+    .ht-chassis {max-width:980px!important;gap:12px!important}
+    .ht-top-bar {border-color:var(--lcd-line)!important}
+    .ht-brand {color:var(--lcd-accent)!important}
+    .status-strip {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;color:var(--lcd-muted)!important}
+    .ht-screen {gap:10px!important}
+    .view-ptt.active {display:flex!important;flex-direction:column!important;gap:10px!important}
+    .view-ptt .ht-tabs {order:3!important;margin:0!important}
+    .view-ptt #panel-radio {order:1!important;display:flex!important;gap:9px!important}
+    .view-ptt #panel-qso,.view-ptt #panel-online {order:4!important}
+    .freq-card {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;padding:14px 16px!important;box-shadow:none!important;text-align:left!important}
+    .freq-card::before {content:"RADIO CHANNEL / VFO";display:block;margin:0 0 10px;color:var(--lcd-muted);font:800 10px 'Courier New',monospace;letter-spacing:1.5px}
+    .freq-top-row {color:var(--lcd-muted)!important;position:relative;padding-right:34px!important}
+    .freq-main {justify-content:flex-start!important;margin:0!important;gap:8px!important}
+    .freq-value {font-size:clamp(36px,7vw,58px)!important;color:var(--lcd-accent)!important;text-shadow:none!important;letter-spacing:1.5px!important}
+    .freq-unit {color:var(--lcd-muted)!important}
+    .analog-scale-wrap,.freq-sub-row {display:none!important}
+    .info-button {position:absolute;right:0;top:-5px;width:28px;height:28px;border:1px solid var(--lcd-accent);border-radius:50%;background:transparent;color:var(--lcd-accent);font-weight:900;font-size:16px;cursor:pointer}
+    .tx-banner {background:var(--lcd-panel)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;min-height:64px!important;align-items:flex-start!important;text-align:left!important;padding:10px 13px!important}
+    .tx-banner.rx-active,.tx-banner.tx-active {background:var(--lcd-panel)!important;border-color:var(--lcd-accent)!important;box-shadow:none!important}
+    .tx-label {color:var(--lcd-muted)!important;font-size:10px!important}
+    .tx-name {color:var(--lcd-accent)!important;font-size:18px!important}
+    .db-box {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;box-shadow:none!important}
+    .db-title,.db-scale {color:var(--lcd-muted)!important}
+    .db-readout {color:var(--lcd-accent)!important}
+    .db-seg {background:#153449!important}
+    .db-seg.active {background:var(--lcd-accent)!important;box-shadow:none!important}
+    .ptt-stage {padding:5px 0!important;display:flex;align-items:center;justify-content:center}
+    .btn-ptt {width:116px!important;height:116px!important;border:4px solid var(--lcd-line)!important;border-radius:50%!important;background:var(--lcd-accent)!important;color:#03121a!important;box-shadow:0 5px 0 #03101a!important}
+    .btn-ptt .ptt-main,.btn-ptt .ptt-sub {color:#03121a!important;text-shadow:none!important}
+    .btn-ptt .ptt-main {font-size:25px!important}
+    .btn-ptt .ptt-sub {font-size:8px!important}
+    .btn-ptt.active {background:#b6fff0!important;transform:translateY(3px)!important;box-shadow:0 2px 0 #03101a!important}
+    .view-ptt > #panel-radio > div:last-child {background:var(--lcd-bg);border:1px solid var(--lcd-line);border-radius:8px;padding:9px}
+    .view-ptt .dsp-strip > div {background:var(--lcd-panel)!important;border-color:var(--lcd-line)!important}
+    .view-ptt .dsp-strip span {color:var(--lcd-muted)!important}
+    .view-ptt .dsp-strip input {accent-color:var(--lcd-accent)!important}
+    .ht-tabs {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:7px!important}
+    .ht-tab-btn {color:var(--lcd-muted)!important;border-radius:4px!important;font-size:11px!important}
+    .ht-tab-btn.active {background:var(--lcd-accent)!important;color:#03121a!important;border-color:var(--lcd-accent)!important;box-shadow:none!important}
+    .panel-card {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;min-height:0!important;padding:10px!important}
+    .panel-head {color:var(--lcd-accent)!important;border-color:var(--lcd-line)!important}
+    .op-item,.qso-item {background:var(--lcd-panel)!important;border:1px solid var(--lcd-line)!important;border-radius:5px!important;color:var(--lcd-ink)!important}
+    .op-name,.qso-sender {color:var(--lcd-accent)!important}
+    .op-meta,.qso-meta-line {color:var(--lcd-muted)!important}
+    .qso-message,.qso-message-text {font-size:15px!important;color:var(--lcd-ink)!important}
+    .qso-sender {font-size:15px!important;font-weight:900!important}
+    .qso-dir.rx,.qso-dir.tx,.op-badge,.op-badge.tx {background:var(--lcd-accent)!important;color:#03121a!important;border:0!important}
+    .qso-note-row input,.field input,.field select {background:var(--lcd-panel)!important;border-color:var(--lcd-line)!important;color:var(--lcd-ink)!important}
+    .btn-mini {background:var(--lcd-panel)!important;border-color:var(--lcd-line)!important;color:var(--lcd-accent)!important}
+    .btn-primary {background:var(--lcd-accent)!important;color:#03121a!important;box-shadow:none!important}
+    .channel-info[hidden] {display:none!important}
+    .channel-info {position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72)}
+    .channel-info-card {width:min(100%,360px);background:var(--lcd-bg);border:1px solid var(--lcd-accent);border-radius:9px;padding:15px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+    .channel-info-head {display:flex;justify-content:space-between;align-items:center;color:var(--lcd-accent);font:900 12px 'Courier New',monospace;margin-bottom:14px}
+    .info-close {background:transparent;border:0;color:var(--lcd-accent);font-size:24px;cursor:pointer}
+    .channel-info-row {display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--lcd-line);font:700 11px 'Courier New',monospace}
+    .channel-info-row span {color:var(--lcd-muted)}
+    .channel-info-row b {color:var(--lcd-ink);text-align:right}
+    .channel-info-hint {color:var(--lcd-muted);font-size:10px;margin-top:8px}
+    [data-theme="light"] body {background:#eaf2f5!important}
+    [data-theme="light"] .freq-card,[data-theme="light"] .db-box,[data-theme="light"] .panel-card,[data-theme="light"] .tx-banner,[data-theme="light"] .status-strip {background:#fff!important;border-color:#a9c8d5!important}
+    [data-theme="light"] .freq-value,[data-theme="light"] .tx-name,[data-theme="light"] .qso-sender {color:#087e70!important}
+    [data-theme="light"] .freq-card::before,[data-theme="light"] .freq-top-row,[data-theme="light"] .tx-label,[data-theme="light"] .db-title,[data-theme="light"] .qso-meta-line {color:#416879!important}
+    [data-theme="light"] .op-item,[data-theme="light"] .qso-item,[data-theme="light"] .view-ptt > #panel-radio > div:last-child {background:#edf6fa!important;border-color:#a9c8d5!important}
+    [data-theme="light"] .qso-message,[data-theme="light"] .qso-message-text {color:#102b38!important}
+    [data-theme="light"] .ht-tabs {background:#fff!important}
+    [data-theme="light"] .ht-tab-btn.active,[data-theme="light"] .qso-dir.rx,[data-theme="light"] .qso-dir.tx,[data-theme="light"] .op-badge {background:#087e70!important;color:#fff!important}
+    [data-theme="light"] .btn-ptt {background:#087e70!important;color:#fff!important}
+    [data-theme="light"] .btn-ptt .ptt-main,[data-theme="light"] .btn-ptt .ptt-sub {color:#fff!important}
+    @media(min-width:860px) {
+      .ht-chassis {max-width:820px!important}
+      .view-ptt #panel-radio {display:grid!important;grid-template-columns:minmax(0,1fr) 130px;grid-template-areas:"freq freq" "meter tx" "controls ptt" "footer footer";align-items:center!important;gap:8px!important}
+      .view-ptt .freq-card {grid-area:freq;min-height:0!important}
+      .view-ptt .db-box {grid-area:meter}
+      .view-ptt .tx-banner {grid-area:tx}
+      .view-ptt .ptt-stage {grid-area:ptt;padding:0!important}
+      .view-ptt #panel-radio > div:last-child {grid-area:footer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+      .view-ptt .dsp-strip {max-width:480px}
+      .panel-card {min-height:0!important}
+      .ops-list,.qso-list {max-height:260px!important}
+    }
+    @media(max-width:600px) {
+      body {padding:8px!important}
+      .ht-top-bar {padding-bottom:9px!important}
+      .ht-screen {gap:8px!important}
+      .freq-card {padding:12px!important}
+      .freq-value {font-size:38px!important}
+      .view-ptt #panel-radio {gap:7px!important}
+      .tx-banner {min-height:58px!important}
+      .qso-message,.qso-message-text,.qso-sender {font-size:14px!important}
+      .panel-card {padding:8px!important}
+      .qso-note-row input {min-width:0}
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="ht-chassis">
+    <div class="ht-top-bar">
+      <div class="ht-brand">DX-POC <span class="brand-sub">// RADIO CONSOLE</span></div>
+      <div class="header-actions"><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Ganti tema">☀ Light</button><div class="led-wrap">
+        <span id="led-label">PWR</span>
+        <div id="led" class="led-indicator"></div>
+      </div></div>
+    </div>
+
+    <div class="speaker-grill">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="ht-screen">
+      <!-- Status Bar -->
+      <div class="status-strip">
+        <div class="status-left">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">OFFLINE</span>
+        </div>
+        <div class="status-right">
+          <span id="rx-only-chip" class="status-chip rx-only">RX ONLY</span>
+          <span id="ops-badge" class="status-chip">0 OP</span>
+        </div>
+      </div>
+
+      <!-- ==============================
+           TAMPILAN 1: SETTING AWAL
+           ============================== -->
+      <section id="view-setup" class="view active">
+        <div>
+          <div class="setup-title">&gt; RADIO SETUP</div>
+          <div class="setup-sub">Atur frekuensi, PIN/Tone sub-channel, Callsign, dan Kota. Jika tidak ada mic, otomatis masuk mode <b>RX ONLY</b>.</div>
+
+          <div class="form-stack">
+            <div class="field-row">
+              <div class="field">
+                <label for="input-freq">Frekuensi (MHz)</label>
+                <input id="input-freq" type="number" step="0.005" min="0.1" max="1300" value="145.000" />
+              </div>
+              <div class="field">
+                <label for="input-pin">PIN / Tone</label>
+                <input id="input-pin" type="text" placeholder="Kosong = CSQ" maxlength="20" />
+              </div>
+            </div>
+            <div class="field-hint">User dengan <b>Frekuensi + PIN/Tone</b> yang sama terhubung di sub-channel yang sama.</div>
+
+            <div class="field">
+              <label for="input-callsign">Callsign / Nama</label>
+              <input id="input-callsign" type="text" placeholder="Contoh: YC1ACD atau BUDI" maxlength="16" style="text-transform:uppercase;" />
+            </div>
+
+            <div class="field">
+              <label for="input-city">Kota</label>
+              <input id="input-city" type="text" placeholder="Contoh: Surabaya" maxlength="20" />
+            </div>
+
+            <div class="field">
+              <label for="select-preset">Preset Cepat (Opsional)</label>
+              <select id="select-preset" onchange="applyPreset()">
+                <option value="">-- Pilih Preset Kanal --</option>
+                <option value="7.055|">40m Nusantara — 7.055 MHz (CSQ)</option>
+                <option value="14.270|">20m DX Global — 14.270 MHz (CSQ)</option>
+                <option value="27.305|">11m CB Ch.30 — 27.305 MHz (CSQ)</option>
+                <option value="145.000|88.5">2m VHF Lokal — 145.000 MHz (Tone 88.5)</option>
+                <option value="433.500|123.0">70cm UHF — 433.500 MHz (Tone 123.0)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="preview-card">
+            <span>ID SAAT TRANSMIT (TX)</span>
+            <b id="tx-preview">NAMA [KOTA]</b>
+          </div>
+          <button id="btn-connect" class="btn-primary" onclick="connectAndEnterPTT()">
+            ON-AIR &amp; BUKA PTT
+          </button>
+        </div>
+      </section>
+
+      <!-- ==============================
+           TAMPILAN 2: HALAMAN PTT
+           ============================== -->
+      <section id="view-ptt" class="view">
+        <div class="ht-tabs" role="tablist" aria-label="Mode Layar HT">
+          <button id="tab-radio" class="ht-tab-btn" type="button" hidden>PTT RADIO</button>
+          <button id="tab-online" class="ht-tab-btn" type="button" onclick="switchPttTab('online')">ONLINE (<span id="tab-online-count">1</span>)</button>
+          <button id="tab-qso" class="ht-tab-btn active" type="button" onclick="switchPttTab('qso')">QSO LOG (<span id="tab-qso-count">0</span>)</button>
+        </div>
+
+        <div id="panel-radio" class="subtab-panel active">
+        <div class="freq-card">
+          <div class="freq-top-row">
+            <span id="ptt-band-label">2M VHF</span>
+            <span id="ptt-my-id">MY: -</span>
+            <button type="button" class="info-button" aria-label="Informasi kanal" onclick="toggleChannelInfo(true)">i</button>
+          </div>
+          <div class="freq-main">
+            <span id="ptt-freq" class="freq-value">145.000</span>
+            <span class="freq-unit">MHz</span>
+          </div>
+          <div class="analog-scale-wrap" aria-hidden="true" hidden>
+            <div class="analog-ticks"></div>
+            <div id="analog-needle" class="analog-needle"></div>
+          </div>
+          <div class="freq-sub-row">
+            <span id="ptt-tone" class="tone-badge">CSQ / OPEN</span>
+          </div>
+        </div>
+
+        <div id="tx-banner" class="tx-banner">
+          <div id="tx-banner-label" class="tx-label">STANDBY (RX)</div>
+          <div id="tx-banner-name" class="tx-name">Menunggu sinyal...</div>
+        </div>
+
+        <div class="db-box">
+          <div class="db-header">
+            <span class="db-title">AUDIO LEVEL // dB METER</span>
+            <span id="db-value" class="db-readout">-60.0 dB</span>
+          </div>
+          <div id="db-track" class="db-track"></div>
+          <div class="db-scale">
+            <span>-60</span><span>-40</span><span>-20</span><span>-10</span><span>0 dB</span>
+          </div>
+        </div>
+
+        <div class="ptt-stage">
+          <button id="btn-ptt" class="btn-ptt"
+            onmousedown="startTX()" onmouseup="stopTX()" onmouseleave="stopTX()"
+            ontouchstart="handleTouchStart(event)" ontouchend="handleTouchEnd(event)" ontouchcancel="handleTouchEnd(event)">
+            <span id="ptt-main" class="ptt-main">PTT</span>
+            <span id="ptt-sub" class="ptt-sub">TAHAN UNTUK BICARA</span>
+          </button>
+          <div id="ptt-hint" class="ptt-hint">Tahan tombol di atas atau tekan <b>SPASI</b></div>
+        </div>
+
+        <div>
+          <div class="dsp-strip" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;">
+            <div style="background:#070d0a;border:1px solid #1b2e22;border-radius:8px;padding:6px 8px;">
+              <div style="display:flex;justify-content:space-between;font-family:'Courier New',monospace;font-size:9px;color:#728576;margin-bottom:3px;">
+                <span>SQL GATE</span>
+                <span id="sql-val" style="color:#a3ff12;">-42 dB</span>
+              </div>
+              <input id="slider-sql" type="range" min="-55" max="-20" step="1" value="-42" oninput="updateSqlLabel()" style="width:100%;accent-color:#a3ff12;height:14px;cursor:pointer;" />
+            </div>
+            <div style="background:#070d0a;border:1px solid #1b2e22;border-radius:8px;padding:6px 8px;">
+              <div style="display:flex;justify-content:space-between;font-family:'Courier New',monospace;font-size:9px;color:#728576;margin-bottom:3px;">
+                <span>NR / BAND</span>
+                <span id="nr-val" style="color:#a3ff12;">280-3.2k</span>
+              </div>
+              <select id="select-nr" onchange="applyNrProfile()" style="width:100%;background:#0a120e;color:#eef5ee;border:1px solid #1b2e22;border-radius:5px;font-family:'Courier New',monospace;font-size:10px;font-weight:800;padding:2px 4px;">
+                <option value="comm">COMM (280-3.2k)</option>
+                <option value="heavy">HEAVY (380-2.6k)</option>
+                <option value="wide">WIDE (120-5k)</option>
+              </select>
+            </div>
+          </div>
+          <div id="ops-list-inline" class="ops-pill">Channel aktif: 1 operator</div>
+          <div class="ptt-footer">
+            <button id="btn-lock" class="btn-mini" onclick="toggleLockTX()">LOCK TX</button>
+            <button id="btn-moni" class="btn-mini" onclick="handleMonitorOrRetry()">MONITOR</button>
+            <button class="btn-mini danger" onclick="backToSettings()">SETTING</button>
+          </div>
+        </div>
+        </div>
+
+        <div id="panel-online" class="subtab-panel is-side">
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>STASIUN ONLINE DI KANAL</span>
+              <span id="online-channel-label">-</span>
+            </div>
+            <div id="online-list" class="ops-list"></div>
+          </div>
+        </div>
+
+        <div id="channel-info" class="channel-info" hidden role="dialog" aria-modal="true" aria-labelledby="channel-info-title">
+          <div class="channel-info-card">
+            <div class="channel-info-head"><strong id="channel-info-title">INFO KANAL</strong><button type="button" class="info-close" onclick="toggleChannelInfo(false)" aria-label="Tutup">×</button></div>
+            <div class="channel-info-row"><span>FREKUENSI</span><b id="info-frequency">-</b></div>
+            <div class="channel-info-row"><span>PIN / TONE</span><b id="info-tone">CSQ / OPEN</b></div>
+            <div class="channel-info-hint">Pengaturan kanal aktif. Ubah melalui menu SETTING.</div>
+          </div>
+        </div>
+
+        <div id="panel-qso" class="subtab-panel is-side active">
+          <div class="panel-card">
+            <div class="panel-head">
+              <span>QSO LOGBOOK (TX / RX)</span>
+              <div style="display:flex;gap:5px;">
+                <button class="btn-mini" style="padding:4px 7px;font-size:8px;" onclick="exportQsoCsv()">CSV</button>
+                <button class="btn-mini danger" style="padding:4px 7px;font-size:8px;" onclick="clearQsoLogs()">CLEAR</button>
+              </div>
+            </div>
+            <div class="qso-note-row">
+              <input id="qso-note-input" type="text" placeholder="Catatan QSO / RST (mis. 59, report jelas)..." maxlength="80" />
+              <button class="btn-mini on" style="padding:6px 10px;" onclick="addManualQsoLog()">LOG</button>
+            </div>
+            <div id="qso-list" class="qso-list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="ht-bottom-strip">
+      <span>MQTT+WebRTC</span>
+      <div class="knob-bar"></div>
+      <span>v7.0 LOG</span>
+    </div>
+  </div>
+
+  <div id="remote-audios" style="display:none;"></div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const button = document.getElementById('theme-toggle');
+      let theme = 'dark';
+      try { theme = localStorage.getItem('dxpoc-theme') || 'dark'; } catch (_) {}
+      const apply = () => {
+        root.dataset.theme = theme;
+        button.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+        button.setAttribute('aria-label', theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap');
+      };
+      button.addEventListener('click', () => {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        apply();
+        try { localStorage.setItem('dxpoc-theme', theme); } catch (_) {}
+      });
+      apply();
+    })();
+  </script>
+
+  <script>
+    const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+    const ICE_SERVERS = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ]
+    };
+
+    // State
+    let audioCtx = null;
+    let rawMicStream = null;
+    let processedStream = null;
+    let micSourceNode = null;
+    let highPassFilter = null;
+    let lowPassFilter = null;
+    let notchFilter = null;
+    let compressorNode = null;
+    let squelchGainNode = null;
+    let txGateGainNode = null;
+    let monitorGainNode = null;
+    let micAnalyser = null;
+    let hasMic = false;
+    let squelchOpen = false;
+    let squelchHoldUntil = 0;
+
+    let mqttClient = null;
+    let myClientId = 'op_' + Math.random().toString(36).substring(2, 9);
+    let myCallsign = '';
+    let myCity = '';
+    let myDisplayName = '';
+    let currentFreq = '145.000';
+    let currentPin = '';
+    let currentTopic = '';
+
+    let isConnected = false;
+    let isTransmitting = false;
+    let isTxLocked = false;
+    let isMonitorOn = false;
+    let stopTxTimeout = null;
+    let heartbeatTimer = null;
+
+    const peers = {};
+    const pendingIce = {};
+    const activeOperators = {};
+    const QSO_STORAGE_KEY = 'dxpoc_qso_logs_v7';
+    let qsoLogs = loadQsoLogs();
+    let currentTxLogStart = null;
+    const activeRxLogStarts = {};
+    let meterRaf = null;
+
+    // Bangun 20 segmen dB Meter
+    const dbTrack = document.getElementById('db-track');
+    for (let i = 0; i < 20; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'db-seg';
+      dbTrack.appendChild(seg);
+    }
+    const dbSegments = Array.from(dbTrack.children);
+
+    // Live Preview Nama [Kota]
+    const callInput = document.getElementById('input-callsign');
+    const cityInput = document.getElementById('input-city');
+    function updateTxPreview() {
+      const c = (callInput.value.trim().toUpperCase()) || 'NAMA';
+      const k = (cityInput.value.trim()) || 'KOTA';
+      document.getElementById('tx-preview').textContent = `${c} [${k}]`;
+    }
+    callInput.addEventListener('input', updateTxPreview);
+    cityInput.addEventListener('input', updateTxPreview);
+
+    function applyPreset() {
+      const val = document.getElementById('select-preset').value;
+      if (!val) return;
+      const [freq, pin] = val.split('|');
+      document.getElementById('input-freq').value = freq;
+      document.getElementById('input-pin').value = pin || '';
+    }
+
+
+    function updateAnalogNeedle(freqStr) {
+      const needle = document.getElementById('analog-needle');
+      if (!needle) return;
+      const num = parseFloat(freqStr);
+      if (isNaN(num)) {
+        needle.style.left = '50%';
+        return;
+      }
+      const clamped = Math.max(1, Math.min(500, num));
+      const pct = ((Math.log10(clamped) - Math.log10(1)) / (Math.log10(500) - Math.log10(1))) * 100;
+      needle.style.left = `${Math.max(6, Math.min(94, pct)).toFixed(1)}%`;
+    }
+
+    function formatFreq(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return '145.000';
+      return num.toFixed(3);
+    }
+
+    function detectBandLabel(mhz) {
+      const n = parseFloat(mhz);
+      if (n >= 1.8 && n <= 2.0) return '160M HF';
+      if (n >= 3.5 && n <= 4.0) return '80M HF';
+      if (n >= 7.0 && n <= 7.3) return '40M HF';
+      if (n >= 14.0 && n <= 14.35) return '20M DX';
+      if (n >= 21.0 && n <= 21.45) return '15M DX';
+      if (n >= 26.5 && n <= 27.9) return '11M CB';
+      if (n >= 28.0 && n <= 29.7) return '10M HF';
+      if (n >= 50.0 && n <= 54.0) return '6M VHF';
+      if (n >= 144.0 && n <= 148.0) return '2M VHF';
+      if (n >= 430.0 && n <= 440.0) return '70CM UHF';
+      return 'ALL-BAND';
+    }
+
+    async function buildTopic(freqStr, pinStr) {
+      const cleanFreq = formatFreq(freqStr).replace(/[^0-9]/g, '_');
+      const cleanPin = (pinStr || '').trim();
+      if (!cleanPin) {
+        return `dxworld/allband/v2/${cleanFreq}/tone/csq`;
+      }
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(`dxpoc-v2:${cleanFreq}:${cleanPin.toLowerCase()}`);
+        const buf = await crypto.subtle.digest('SHA-256', data);
+        const hex = Array.from(new Uint8Array(buf))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('')
+          .slice(0, 20);
+        return `dxworld/allband/v2/${cleanFreq}/key/${hex}`;
+      }
+      const safePin = cleanPin.toLowerCase().replace(/[^a-z0-9_.-]/g, '_');
+      return `dxworld/allband/v2/${cleanFreq}/tone/${safePin}`;
+    }
+
+    function showView(name) {
+      document.getElementById('view-setup').classList.toggle('active', name === 'setup');
+      document.getElementById('view-ptt').classList.toggle('active', name === 'ptt');
+    }
+
+    function setLed(mode) {
+      const led = document.getElementById('led');
+      const ledLabel = document.getElementById('led-label');
+      const dot = document.getElementById('status-dot');
+      led.className = 'led-indicator' + (mode ? ' ' + mode : '');
+      dot.className = 'dot' + (mode === 'rx' ? ' on' : mode === 'tx' ? ' tx' : mode === 'connecting' ? ' warn' : '');
+      ledLabel.textContent = mode === 'tx' ? 'TX' : mode === 'rx' ? 'RX' : mode === 'connecting' ? 'NET' : 'PWR';
+    }
+
+    function updateMicUi() {
+      const btnPtt = document.getElementById('btn-ptt');
+      const pttMain = document.getElementById('ptt-main');
+      const pttSub = document.getElementById('ptt-sub');
+      const pttHint = document.getElementById('ptt-hint');
+      const btnLock = document.getElementById('btn-lock');
+      const btnMoni = document.getElementById('btn-moni');
+      const rxChip = document.getElementById('rx-only-chip');
+
+      if (hasMic) {
+        btnPtt.disabled = false;
+        pttMain.textContent = 'PTT';
+        pttSub.textContent = isTransmitting ? 'ON-AIR BICARA...' : 'TAHAN UNTUK BICARA';
+        pttHint.innerHTML = 'Tahan tombol di atas atau tekan <b>SPASI</b>';
+        btnLock.disabled = false;
+        btnMoni.classList.remove('retry');
+        btnMoni.textContent = 'MONITOR';
+        rxChip.classList.remove('show');
+      } else {
+        btnPtt.disabled = true;
+        btnPtt.classList.remove('active');
+        pttMain.textContent = 'RX';
+        pttSub.textContent = 'MODE DENGAR (NO MIC)';
+        pttHint.textContent = 'Mic tidak ditemukan. Anda tetap bisa mendengar channel.';
+        btnLock.disabled = true;
+        btnLock.classList.remove('on');
+        btnLock.textContent = 'LOCK TX';
+        btnMoni.classList.remove('on');
+        btnMoni.classList.add('retry');
+        btnMoni.textContent = 'RETRY MIC';
+        rxChip.classList.add('show');
+      }
+    }
+
+    async function initAudioEngine() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+            latencyHint: 'interactive',
+            sampleRate: 48000
+          });
+        }
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+      } catch (e) {
+        console.warn('AudioContext warning:', e);
+      }
+
+      if (rawMicStream) {
+        rawMicStream.getTracks().forEach(t => t.stop());
+        rawMicStream = null;
+      }
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Browser tidak mendukung akses mikrofon');
+        }
+        rawMicStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false,
+            channelCount: 1
+          }
+        });
+
+        micSourceNode = audioCtx.createMediaStreamSource(rawMicStream);
+
+        highPassFilter = audioCtx.createBiquadFilter();
+        highPassFilter.type = 'highpass';
+        highPassFilter.frequency.value = 280;
+        highPassFilter.Q.value = 0.8;
+
+        lowPassFilter = audioCtx.createBiquadFilter();
+        lowPassFilter.type = 'lowpass';
+        lowPassFilter.frequency.value = 3200;
+        lowPassFilter.Q.value = 0.75;
+
+        notchFilter = audioCtx.createBiquadFilter();
+        notchFilter.type = 'peaking';
+        notchFilter.frequency.value = 1000;
+        notchFilter.Q.value = 1.1;
+        notchFilter.gain.value = 2.5;
+
+        compressorNode = audioCtx.createDynamicsCompressor();
+        compressorNode.threshold.value = -22;
+        compressorNode.knee.value = 16;
+        compressorNode.ratio.value = 6;
+        compressorNode.attack.value = 0.004;
+        compressorNode.release.value = 0.18;
+
+        micAnalyser = audioCtx.createAnalyser();
+        micAnalyser.fftSize = 512;
+
+        // Noise Gate / Squelch dinamis untuk memotong desis saat jeda bicara
+        squelchGainNode = audioCtx.createGain();
+        squelchGainNode.gain.value = 0.0;
+
+        txGateGainNode = audioCtx.createGain();
+        txGateGainNode.gain.value = (isTransmitting || isMonitorOn) ? 1.0 : 0.0;
+
+        monitorGainNode = audioCtx.createGain();
+        monitorGainNode.gain.value = isMonitorOn ? 0.55 : 0.0;
+
+        const dest = audioCtx.createMediaStreamDestination();
+
+        micSourceNode.connect(highPassFilter);
+        highPassFilter.connect(lowPassFilter);
+        lowPassFilter.connect(notchFilter);
+        notchFilter.connect(compressorNode);
+        compressorNode.connect(micAnalyser);
+        compressorNode.connect(squelchGainNode);
+        squelchGainNode.connect(txGateGainNode);
+        txGateGainNode.connect(dest);
+        txGateGainNode.connect(monitorGainNode);
+        monitorGainNode.connect(audioCtx.destination);
+
+        applyNrProfile();
+
+        processedStream = dest.stream;
+        processedStream.getAudioTracks().forEach(t => t.enabled = true);
+        hasMic = true;
+      } catch (err) {
+        console.warn('Mic tidak tersedia, masuk mode RX-Only:', err.name, err.message);
+        hasMic = false;
+        processedStream = null;
+        micAnalyser = null;
+      }
+
+      updateMicUi();
+      startDbMeterLoop();
+      return hasMic;
+    }
+
+    async function retryMic() {
+      const btnMoni = document.getElementById('btn-moni');
+      btnMoni.textContent = 'CEK MIC...';
+      const ok = await initAudioEngine();
+      if (ok && processedStream) {
+        const newTrack = processedStream.getAudioTracks()[0];
+        if (newTrack) {
+          for (const id in peers) {
+            const pc = peers[id].pc;
+            const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+            if (sender) {
+              sender.replaceTrack(newTrack).catch(() => {});
+            } else {
+              try {
+                pc.addTrack(newTrack, processedStream);
+                const offer = await pc.createOffer();
+                offer.sdp = optimizeOpusSDP(offer.sdp);
+                await pc.setLocalDescription(offer);
+                publishSignal({ type: 'offer', targetId: id, sdp: pc.localDescription });
+              } catch (_) {}
+            }
+          }
+        }
+      } else {
+        alert('Mikrofon masih belum terdeteksi. Anda tetap di mode RX ONLY (hanya mendengar).');
+      }
+    }
+
+    function setTxAudioOpen(open) {
+      if (txGateGainNode && audioCtx) {
+        txGateGainNode.gain.setTargetAtTime(open ? 1.0 : 0.0, audioCtx.currentTime, 0.015);
+      }
+    }
+
+    function playRogerBeep() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1250, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(1650, audioCtx.currentTime + 0.055);
+      gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.13);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.13);
+    }
+
+    async function connectAndEnterPTT() {
+      const freqVal = formatFreq(document.getElementById('input-freq').value);
+      const pinVal = document.getElementById('input-pin').value.trim();
+      const callVal = document.getElementById('input-callsign').value.trim().toUpperCase();
+      const cityVal = document.getElementById('input-city').value.trim();
+
+      if (!callVal) {
+        alert('Callsign / Nama wajib diisi.');
+        document.getElementById('input-callsign').focus();
+        return;
+      }
+      if (!cityVal) {
+        alert('Kota wajib diisi.');
+        document.getElementById('input-city').focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-connect');
+      btn.disabled = true;
+      btn.textContent = 'MENGHUBUNGKAN...';
+
+      await initAudioEngine();
+
+      myCallsign = callVal;
+      myCity = cityVal;
+      myDisplayName = `${myCallsign} [${myCity}]`;
+      currentFreq = freqVal;
+      currentPin = pinVal;
+      currentTopic = await buildTopic(currentFreq, currentPin);
+
+      document.getElementById('ptt-freq').textContent = currentFreq;
+      updateAnalogNeedle(currentFreq);
+      document.getElementById('ptt-band-label').textContent = detectBandLabel(currentFreq);
+      document.getElementById('ptt-my-id').textContent = myDisplayName;
+      document.getElementById('ptt-tone').textContent = currentPin ? `KEY / TONE: ${currentPin}` : 'CSQ / OPEN';
+      document.getElementById('status-text').textContent = 'CONNECTING...';
+      setLed('connecting');
+
+      showView('ptt');
+      btn.disabled = false;
+      btn.textContent = 'ON-AIR & BUKA PTT';
+
+      renderQsoList();
+      renderOnlineList();
+      connectMqtt();
+    }
+
+    function connectMqtt() {
+      if (mqttClient) {
+        mqttClient.end(true);
+        mqttClient = null;
+      }
+
+      mqttClient = mqtt.connect(MQTT_BROKER, {
+        clientId: myClientId,
+        clean: true,
+        reconnectPeriod: 3000
+      });
+
+      mqttClient.on('connect', () => {
+        isConnected = true;
+        mqttClient.subscribe(currentTopic);
+        document.getElementById('status-text').textContent = 'ONLINE';
+        setLed('rx');
+        updateTransmitterBanner();
+        updateOpsCount();
+        announcePresence();
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(announcePresence, 5000);
+      });
+
+      mqttClient.on('reconnect', () => {
+        document.getElementById('status-text').textContent = 'RECONNECT...';
+        setLed('connecting');
+      });
+
+      mqttClient.on('message', async (topic, payload) => {
+        if (topic !== currentTopic) return;
+        try {
+          const data = JSON.parse(payload.toString());
+          if (data.senderId === myClientId) return;
+          if (data.targetId && data.targetId !== myClientId) return;
+          await handleSignalMessage(data);
+        } catch (e) {
+          console.error('MQTT parse error:', e);
+        }
+      });
+    }
+
+    function backToSettings() {
+      isTxLocked = false;
+      isMonitorOn = false;
+      if (monitorGainNode) monitorGainNode.gain.value = 0.0;
+
+      forceStopTX(false);
+      publishSignal({ type: 'leave' });
+      isConnected = false;
+      clearInterval(heartbeatTimer);
+
+      if (mqttClient) {
+        mqttClient.end(true);
+        mqttClient = null;
+      }
+
+      Object.keys(peers).forEach(id => closePeer(id));
+      Object.keys(activeOperators).forEach(id => delete activeOperators[id]);
+
+      document.getElementById('status-text').textContent = 'OFFLINE';
+      document.getElementById('ops-badge').textContent = '0 OP';
+      document.getElementById('rx-only-chip').classList.remove('show');
+      setLed('');
+      showView('setup');
+    }
+
+    function publishSignal(obj) {
+      if (!mqttClient || !isConnected || !currentTopic) return;
+      mqttClient.publish(currentTopic, JSON.stringify({
+        ...obj,
+        senderId: myClientId,
+        callsign: myCallsign,
+        city: myCity,
+        displayName: myDisplayName
+      }));
+    }
+
+    function announcePresence() {
+      publishSignal({ type: 'presence', speaking: isTransmitting });
+      const now = Date.now();
+      let changed = false;
+      for (const id in activeOperators) {
+        if (now - activeOperators[id].lastSeen > 15000) {
+          delete activeOperators[id];
+          closePeer(id);
+          changed = true;
+        }
+      }
+      if (changed) {
+        updateOpsCount();
+        updateTransmitterBanner();
+      }
+    }
+
+    async function handleSignalMessage(data) {
+      const { senderId, type } = data;
+      const displayName = data.displayName || `${data.callsign || 'UNKNOWN'} [${data.city || '-'}]`;
+
+      if (type === 'leave') {
+        delete activeOperators[senderId];
+        closePeer(senderId);
+        updateOpsCount();
+        updateTransmitterBanner();
+        return;
+      }
+
+      activeOperators[senderId] = {
+        displayName,
+        lastSeen: Date.now(),
+        speaking: data.speaking ?? (activeOperators[senderId]?.speaking || false)
+      };
+
+      if (type === 'presence') {
+        updateOpsCount();
+        if (!peers[senderId] && myClientId > senderId) {
+          await createPeerConnection(senderId, displayName, true);
+        }
+      } else if (type === 'offer') {
+        const pc = await createPeerConnection(senderId, displayName, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        await flushPendingIce(senderId);
+        const answer = await pc.createAnswer();
+        answer.sdp = optimizeOpusSDP(answer.sdp);
+        await pc.setLocalDescription(answer);
+        publishSignal({ type: 'answer', targetId: senderId, sdp: pc.localDescription });
+      } else if (type === 'answer') {
+        if (peers[senderId]) {
+          await peers[senderId].pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          await flushPendingIce(senderId);
+        }
+      } else if (type === 'ice') {
+        if (data.candidate) {
+          const p = peers[senderId];
+          if (p && p.pc.remoteDescription && p.pc.remoteDescription.type) {
+            await p.pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
+          } else {
+            if (!pendingIce[senderId]) pendingIce[senderId] = [];
+            pendingIce[senderId].push(data.candidate);
+          }
+        }
+      } else if (type === 'tx-state') {
+        if (activeOperators[senderId]) {
+          const prevSpeaking = !!activeOperators[senderId].speaking;
+          const nextSpeaking = !!data.speaking;
+          activeOperators[senderId].speaking = nextSpeaking;
+          if (!prevSpeaking && nextSpeaking) {
+            activeRxLogStarts[senderId] = Date.now();
+          } else if (prevSpeaking && !nextSpeaking) {
+            const started = activeRxLogStarts[senderId] || Date.now();
+            delete activeRxLogStarts[senderId];
+            recordQsoEntry({
+              dir: 'RX',
+              station: displayName,
+              dur: undefined,
+              durationSec: (Date.now() - started) / 1000
+            });
+          }
+          updateTransmitterBanner();
+          renderOnlineList();
+        }
+      }
+    }
+
+    async function flushPendingIce(peerId) {
+      const queue = pendingIce[peerId];
+      if (!queue || !peers[peerId]) return;
+      while (queue.length > 0) {
+        const c = queue.shift();
+        await peers[peerId].pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+    }
+
+    async function createPeerConnection(peerId, displayName, isInitiator) {
+      if (peers[peerId]) return peers[peerId].pc;
+
+      const pc = new RTCPeerConnection(ICE_SERVERS);
+      peers[peerId] = { pc, displayName, audioEl: null, analyser: null, sourceNode: null };
+
+      if (processedStream) {
+        processedStream.getTracks().forEach(track => pc.addTrack(track, processedStream));
+      } else if (isInitiator) {
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+      }
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          publishSignal({ type: 'ice', targetId: peerId, candidate: e.candidate });
+        }
+      };
+
+      pc.ontrack = (e) => {
+        const remoteStream = e.streams[0];
+        let audioEl = peers[peerId].audioEl;
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          document.getElementById('remote-audios').appendChild(audioEl);
+          peers[peerId].audioEl = audioEl;
+        }
+        audioEl.srcObject = remoteStream;
+        audioEl.play().catch(() => {});
+
+        if (audioCtx && !peers[peerId].analyser) {
+          try {
+            audioEl.muted = true; // Output diputar lewat Web Audio RX DSP agar hiss terfilter
+            const src = audioCtx.createMediaStreamSource(remoteStream);
+            const rxHp = audioCtx.createBiquadFilter();
+            rxHp.type = 'highpass';
+            rxHp.frequency.value = 260;
+            const rxLp = audioCtx.createBiquadFilter();
+            rxLp.type = 'lowpass';
+            rxLp.frequency.value = 3100;
+            const rxComp = audioCtx.createDynamicsCompressor();
+            rxComp.threshold.value = -24;
+            rxComp.ratio.value = 4;
+            const an = audioCtx.createAnalyser();
+            an.fftSize = 512;
+            src.connect(rxHp);
+            rxHp.connect(rxLp);
+            rxLp.connect(rxComp);
+            rxComp.connect(an);
+            an.connect(audioCtx.destination);
+            peers[peerId].sourceNode = src;
+            peers[peerId].analyser = an;
+          } catch (_) {
+            audioEl.muted = false;
+          }
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          closePeer(peerId);
+        }
+      };
+
+      if (isInitiator) {
+        const offer = await pc.createOffer();
+        offer.sdp = optimizeOpusSDP(offer.sdp);
+        await pc.setLocalDescription(offer);
+        publishSignal({ type: 'offer', targetId: peerId, sdp: pc.localDescription });
+      }
+
+      return pc;
+    }
+
+
+    function updateSqlLabel() {
+      const v = document.getElementById('slider-sql')?.value ?? -42;
+      const el = document.getElementById('sql-val');
+      if (el) el.textContent = `${v} dB`;
+    }
+
+    function applyNrProfile() {
+      const mode = document.getElementById('select-nr')?.value || 'comm';
+      const label = document.getElementById('nr-val');
+      if (mode === 'heavy') {
+        if (highPassFilter) highPassFilter.frequency.value = 380;
+        if (lowPassFilter) lowPassFilter.frequency.value = 2600;
+        if (label) label.textContent = '380-2.6k';
+      } else if (mode === 'wide') {
+        if (highPassFilter) highPassFilter.frequency.value = 120;
+        if (lowPassFilter) lowPassFilter.frequency.value = 5000;
+        if (label) label.textContent = '120-5k';
+      } else {
+        if (highPassFilter) highPassFilter.frequency.value = 280;
+        if (lowPassFilter) lowPassFilter.frequency.value = 3200;
+        if (label) label.textContent = '280-3.2k';
+      }
+    }
+
+    function optimizeOpusSDP(sdp) {
+      return sdp.replace(
+        /a=fmtp:111 (.*)/g,
+        'a=fmtp:111 $1;useinbandfec=1;usedtx=0;maxaveragebitrate=16000;maxplaybackrate=16000;stereo=0;cbr=0'
+      );
+    }
+
+    function closePeer(peerId) {
+      if (peers[peerId]) {
+        try { peers[peerId].pc.close(); } catch (_) {}
+        if (peers[peerId].audioEl) peers[peerId].audioEl.remove();
+        if (peers[peerId].sourceNode) {
+          try { peers[peerId].sourceNode.disconnect(); } catch (_) {}
+        }
+        delete peers[peerId];
+      }
+      delete pendingIce[peerId];
+    }
+
+    function loadQsoLogs() {
+      try {
+        const raw = localStorage.getItem(QSO_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveQsoLogs() {
+      try {
+        localStorage.setItem(QSO_STORAGE_KEY, JSON.stringify(qsoLogs.slice(0, 200)));
+      } catch (_) {}
+    }
+
+    function formatClock(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function recordQsoEntry({ dir, station, freq, tone, durationSec = 0, note = '' }) {
+      const entry = {
+        id: 'qso_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: Date.now(),
+        dir,
+        station,
+        freq: freq || currentFreq,
+        tone: tone || (currentPin ? `KEY:${currentPin}` : 'CSQ'),
+        durationSec: Math.max(0, Math.round(durationSec)),
+        note
+      };
+      qsoLogs.unshift(entry);
+      qsoLogs = qsoLogs.slice(0, 200);
+      saveQsoLogs();
+      renderQsoList();
+    }
+
+    function addManualQsoLog() {
+      const input = document.getElementById('qso-note-input');
+      const note = (input?.value || '').trim();
+      const speakingOp = Object.values(activeOperators).find(op => op.speaking);
+      const station = speakingOp ? speakingOp.displayName : (myDisplayName || 'MANUAL QSO');
+      recordQsoEntry({
+        dir: speakingOp ? 'RX' : 'LOG',
+        station,
+        freq: currentFreq,
+        tone: currentPin ? `KEY:${currentPin}` : 'CSQ',
+        durationSec: 0,
+        note: note || 'Manual logbook entry'
+      });
+      if (input) input.value = '';
+    }
+
+    function clearQsoLogs() {
+      if (!qsoLogs.length) return;
+      if (!confirm('Hapus semua riwayat QSO log?')) return;
+      qsoLogs = [];
+      saveQsoLogs();
+      renderQsoList();
+    }
+
+    function exportQsoCsv() {
+      if (!qsoLogs.length) {
+        alert('Belum ada QSO log untuk di-export.');
+        return;
+      }
+      const header = ['Waktu', 'Arah', 'Stasiun', 'Frekuensi_MHz', 'Tone_Key', 'Durasi_Detik', 'Catatan'];
+      const rows = qsoLogs.map(r => [
+        new Date(r.ts).toISOString(),
+        r.dir,
+        r.station,
+        r.freq,
+        r.tone,
+        r.durationSec,
+        r.note || ''
+      ]);
+      const csv = [header, ...rows]
+        .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dxpoc-qso-log-${currentFreq || 'allband'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderQsoList() {
+      const list = document.getElementById('qso-list');
+      const badge = document.getElementById('tab-qso-count');
+      if (badge) badge.textContent = String(qsoLogs.length);
+      if (!list) return;
+      if (!qsoLogs.length) {
+        list.innerHTML = '<div class="empty-state">Belum ada QSO tercatat. Transmisi TX/RX otomatis masuk ke logbook.</div>';
+        return;
+      }
+      const safe = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+      list.innerHTML = qsoLogs.map(item => {
+        const station = safe(item.station || 'STASIUN');
+        const message = safe(item.note || (item.durationSec ? `Aktivitas ${item.dir === 'TX' ? 'TX' : 'RX'} · ${item.durationSec} dtk` : `Aktivitas ${item.dir || 'QSO'}`));
+        return `
+          <article class="qso-item">
+            <div class="qso-message"><strong class="qso-sender">${station}</strong><span class="qso-separator"> :</span><span class="qso-message-text"> ${message}</span></div>
+            <div class="qso-meta-line">
+              <span class="qso-dir ${item.dir === 'TX' ? 'tx' : 'rx'}">${safe(item.dir || 'LOG')}</span>
+              <span>${safe(item.freq || currentFreq)} MHz</span>
+              <span>${safe(item.tone || 'CSQ')}</span>
+              <time>${formatClock(item.ts)}</time>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderOnlineList() {
+      const list = document.getElementById('online-list');
+      const chLabel = document.getElementById('online-channel-label');
+      const tabCount = document.getElementById('tab-online-count');
+      const entries = [];
+      if (isConnected) {
+        entries.push({
+          id: myClientId,
+          displayName: `${myDisplayName} (YOU)`,
+          speaking: isTransmitting,
+          isSelf: true
+        });
+      }
+      for (const [id, op] of Object.entries(activeOperators)) {
+        entries.push({ id, displayName: op.displayName, speaking: !!op.speaking, isSelf: false });
+      }
+      if (tabCount) tabCount.textContent = String(entries.length || 1);
+      if (chLabel) chLabel.textContent = `${currentFreq} MHz`;
+      if (!list) return;
+      if (!entries.length) {
+        list.innerHTML = '<div class="empty-state">Offline — hubungkan radio untuk melihat operator.</div>';
+        return;
+      }
+      list.innerHTML = entries.map(op => `
+        <div class="op-item ${op.speaking ? 'speaking' : ''}">
+          <div>
+            <div class="op-name">${op.displayName}</div>
+            <div class="op-meta">${op.isSelf ? 'Lokal • WebRTC Peer' : 'Remote • MQTT Presence'}</div>
+          </div>
+          <span class="op-badge ${op.speaking ? 'tx' : ''}">${op.speaking ? 'ON-AIR TX' : 'STANDBY RX'}</span>
+        </div>
+      `).join('');
+    }
+
+    function switchPttTab(tabName) {
+      const selected = tabName === 'online' ? 'online' : 'qso';
+      document.getElementById('panel-radio')?.classList.add('active');
+      document.getElementById('panel-online')?.classList.toggle('active', selected === 'online');
+      document.getElementById('panel-qso')?.classList.toggle('active', selected === 'qso');
+      document.getElementById('tab-online')?.classList.toggle('active', selected === 'online');
+      document.getElementById('tab-qso')?.classList.toggle('active', selected === 'qso');
+      if (selected === 'online') renderOnlineList();
+      else renderQsoList();
+    }
+
+    function toggleChannelInfo(show) {
+      const panel = document.getElementById('channel-info');
+      if (!panel) return;
+      panel.hidden = !show;
+      if (show) {
+        document.getElementById('info-frequency').textContent = `${currentFreq} MHz`;
+        document.getElementById('info-tone').textContent = currentPin ? `PIN / TONE: ${currentPin}` : 'CSQ / OPEN';
+      }
+    }
+
+    function updateOpsCount() {
+      const total = Object.keys(activeOperators).length + (isConnected ? 1 : 0);
+      document.getElementById('ops-badge').textContent = `${total} OP`;
+      document.getElementById('ops-list-inline').textContent = `Channel aktif: ${total} operator`;
+      renderOnlineList();
+    }
+
+    function updateTransmitterBanner() {
+      const banner = document.getElementById('tx-banner');
+      const label = document.getElementById('tx-banner-label');
+      const nameEl = document.getElementById('tx-banner-name');
+
+      if (isTransmitting) {
+        banner.className = 'tx-banner tx-active';
+        label.textContent = 'TRANSMITTING (TX)';
+        nameEl.textContent = myDisplayName;
+        setLed('tx');
+        return;
+      }
+
+      const speakingOp = Object.values(activeOperators).find(op => op.speaking);
+      if (speakingOp) {
+        banner.className = 'tx-banner rx-active';
+        label.textContent = 'RECEIVING (RX)';
+        nameEl.textContent = speakingOp.displayName;
+        setLed('rx');
+      } else {
+        banner.className = 'tx-banner';
+        label.textContent = hasMic ? 'STANDBY (RX)' : 'STANDBY (RX ONLY)';
+        nameEl.textContent = 'Menunggu sinyal...';
+        setLed(isConnected ? 'rx' : '');
+      }
+    }
+
+    function startTX() {
+      if (!isConnected || !hasMic) return;
+      if (stopTxTimeout) {
+        clearTimeout(stopTxTimeout);
+        stopTxTimeout = null;
+      }
+      if (isTransmitting) return;
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+
+      isTransmitting = true;
+      currentTxLogStart = Date.now();
+      squelchOpen = false;
+      squelchHoldUntil = 0;
+      if (squelchGainNode && audioCtx) squelchGainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
+      setTxAudioOpen(true);
+
+      const btn = document.getElementById('btn-ptt');
+      btn.classList.add('active');
+      document.getElementById('ptt-sub').textContent = 'ON-AIR BICARA...';
+
+      publishSignal({ type: 'tx-state', speaking: true });
+      updateTransmitterBanner();
+    }
+
+    function stopTX() {
+      if (!isTransmitting || isTxLocked) return;
+      stopTxTimeout = setTimeout(() => forceStopTX(true), 220);
+    }
+
+    function forceStopTX(withBeep = true) {
+      if (!isTransmitting) return;
+      const txDuration = currentTxLogStart ? (Date.now() - currentTxLogStart) / 1000 : 0;
+      currentTxLogStart = null;
+      if (txDuration >= 0.5) {
+        recordQsoEntry({ dir: 'TX', station: myDisplayName, durationSec: txDuration });
+      }
+      isTransmitting = false;
+      squelchOpen = false;
+      if (squelchGainNode && audioCtx) squelchGainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
+      if (!isMonitorOn) setTxAudioOpen(false);
+      if (withBeep) playRogerBeep();
+
+      const btn = document.getElementById('btn-ptt');
+      btn.classList.remove('active');
+      if (hasMic) {
+        document.getElementById('ptt-sub').textContent = 'TAHAN UNTUK BICARA';
+      }
+
+      publishSignal({ type: 'tx-state', speaking: false });
+      updateTransmitterBanner();
+    }
+
+    function toggleLockTX() {
+      if (!isConnected || !hasMic) return;
+      isTxLocked = !isTxLocked;
+      const btn = document.getElementById('btn-lock');
+      if (isTxLocked) {
+        btn.classList.add('on');
+        btn.textContent = 'UNLOCK TX';
+        startTX();
+      } else {
+        btn.classList.remove('on');
+        btn.textContent = 'LOCK TX';
+        forceStopTX(true);
+      }
+    }
+
+    function handleMonitorOrRetry() {
+      if (!hasMic) {
+        retryMic();
+        return;
+      }
+      toggleMonitor();
+    }
+
+    function toggleMonitor() {
+      if (!audioCtx || !hasMic) return;
+      isMonitorOn = !isMonitorOn;
+      const btn = document.getElementById('btn-moni');
+      if (isMonitorOn) {
+        btn.classList.add('on');
+        setTxAudioOpen(true);
+        if (monitorGainNode) monitorGainNode.gain.value = 0.75;
+      } else {
+        btn.classList.remove('on');
+        if (!isTransmitting) setTxAudioOpen(false);
+        if (monitorGainNode) monitorGainNode.gain.value = 0.0;
+      }
+    }
+
+    function handleTouchStart(e) { e.preventDefault(); startTX(); }
+    function handleTouchEnd(e) { e.preventDefault(); stopTX(); }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.getElementById('view-ptt').classList.contains('active')) {
+        if (document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          startTX();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && document.getElementById('view-ptt').classList.contains('active')) {
+        e.preventDefault();
+        stopTX();
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (isTransmitting && !isTxLocked) forceStopTX(true);
+    });
+
+    function computeRmsDb(analyser, buf) {
+      analyser.getByteTimeDomainData(buf);
+      let sumSq = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / buf.length);
+      if (rms < 0.0001) return -60;
+      return Math.max(-60, Math.min(0, 20 * Math.log10(rms)));
+    }
+
+    function startDbMeterLoop() {
+      if (meterRaf) cancelAnimationFrame(meterRaf);
+      const buf = new Uint8Array(512);
+
+      function tick() {
+        let db = -60;
+
+        if ((isTransmitting || isMonitorOn) && micAnalyser) {
+          db = computeRmsDb(micAnalyser, buf);
+        } else {
+          for (const id in peers) {
+            if (peers[id].analyser) {
+              const pDb = computeRmsDb(peers[id].analyser, buf);
+              if (pDb > db) db = pDb;
+            }
+          }
+        }
+
+        // Squelch Gate TX (mencegah desis bocor saat jeda bicara)
+        if ((isTransmitting || isMonitorOn) && micAnalyser && squelchGainNode && audioCtx) {
+          const threshold = parseFloat(document.getElementById('slider-sql')?.value ?? -42);
+          const nowMs = performance.now();
+          if (db >= threshold) {
+            squelchOpen = true;
+            squelchHoldUntil = nowMs + 180;
+          } else if (nowMs > squelchHoldUntil) {
+            squelchOpen = false;
+          }
+          const targetGate = squelchOpen ? 1.0 : 0.0;
+          squelchGainNode.gain.setTargetAtTime(targetGate, audioCtx.currentTime, 0.02);
+          if (!squelchOpen) db = -60;
+        }
+
+        document.getElementById('db-value').textContent = `${db.toFixed(1)} dB`;
+        const activeCount = Math.round(((db + 60) / 60) * 20);
+
+        for (let i = 0; i < 20; i++) {
+          const seg = dbSegments[i];
+          seg.className = 'db-seg';
+          if (i < activeCount) {
+            if (i < 12) seg.classList.add('on-green');
+            else if (i < 17) seg.classList.add('on-amber');
+            else seg.classList.add('on-red');
+          }
+        }
+
+        meterRaf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+  </script>
+</body>
+</html>
