@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -476,13 +474,14 @@
     }
     .db-seg {
       height: 100%;
-      background: #122017;
+      background: transparent;
+      border: 1px solid rgba(163, 255, 18, 0.32);
       border-radius: 2px;
-      transition: background 0.05s linear;
+      transition: background 0.05s linear, border-color 0.05s linear;
     }
-    .db-seg.on-green { background: var(--lime); box-shadow: 0 0 6px var(--lime-glow); }
-    .db-seg.on-amber { background: #ffbe0b; box-shadow: 0 0 6px rgba(255, 190, 11, 0.45); }
-    .db-seg.on-red   { background: var(--tx-red); box-shadow: 0 0 6px var(--tx-glow); }
+    .db-seg.on-green { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 6px var(--lime-glow); }
+    .db-seg.on-amber { background: #ffbe0b; border-color: #ffbe0b; box-shadow: 0 0 6px rgba(255, 190, 11, 0.45); }
+    .db-seg.on-red   { background: var(--tx-red); border-color: var(--tx-red); box-shadow: 0 0 6px var(--tx-glow); }
     .db-scale {
       display: flex;
       justify-content: space-between;
@@ -1079,7 +1078,7 @@
     [data-theme="light"] .analog-scale-wrap {background:#e9f0e6; border-color:#cbdcc4}
     [data-theme="light"] .analog-ticks {background:repeating-linear-gradient(90deg,rgba(57,125,22,.55) 0 1px,transparent 1px 10px)}
     [data-theme="light"] .db-box {background:#fff}
-    [data-theme="light"] .db-seg {background:#e2e9df}
+    [data-theme="light"] .db-seg {background:transparent; border-color:#a7b8a3}
     [data-theme="light"] .op-item,[data-theme="light"] .qso-item {background:#f7faf5; border-color:#dce5d8}
     [data-theme="light"] .ht-tabs {background:#e9f0e6}
     [data-theme="light"] .tx-banner {background:#f7faf5}
@@ -1191,7 +1190,7 @@
 
   
     /* DIGITAL HT DISPLAY — mengikuti referensi layar radio */
-    :root { --lcd-bg:#06111b; --lcd-panel:#0a1d2b; --lcd-line:#17435a; --lcd-ink:#d9f5ff; --lcd-accent:#39e0bd; --lcd-muted:#83a9b8; }
+    :root { --lcd-bg:#06111b; --lcd-panel:#0a1d2b; --lcd-line:#17435a; --lcd-ink:#d9f5ff; --lcd-accent:#a3ff12; --lcd-muted:#83a9b8; }
     body {background:#030b12!important;color:var(--lcd-ink)!important}
     .ht-chassis {max-width:980px!important;gap:12px!important}
     .ht-top-bar {border-color:var(--lcd-line)!important}
@@ -1199,9 +1198,10 @@
     .status-strip {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;color:var(--lcd-muted)!important}
     .ht-screen {gap:10px!important}
     .view-ptt.active {display:flex!important;flex-direction:column!important;gap:10px!important}
-    .view-ptt .ht-tabs {order:3!important;margin:0!important}
-    .view-ptt #panel-radio {order:1!important;display:flex!important;gap:9px!important}
-    .view-ptt #panel-qso,.view-ptt #panel-online {order:4!important}
+    .view-ptt .app-main-heading {order:0!important;margin:0!important}
+    .view-ptt .ht-tabs {order:1!important;margin:0!important;width:100%!important;flex-shrink:0!important}
+    .view-ptt #panel-radio {order:2!important;display:flex!important;gap:9px!important}
+    .view-ptt #panel-qso,.view-ptt #panel-online,.view-ptt #panel-settings {order:3!important}
     .freq-card {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;padding:14px 16px!important;box-shadow:none!important;text-align:left!important}
     .freq-card::before {content:"RADIO CHANNEL / VFO";display:block;margin:0 0 10px;color:var(--lcd-muted);font:800 10px 'Courier New',monospace;letter-spacing:1.5px}
     .freq-top-row {color:var(--lcd-muted)!important;position:relative;padding-right:34px!important}
@@ -1217,8 +1217,11 @@
     .db-box {background:var(--lcd-bg)!important;border:1px solid var(--lcd-line)!important;border-radius:8px!important;box-shadow:none!important}
     .db-title,.db-scale {color:var(--lcd-muted)!important}
     .db-readout {color:var(--lcd-accent)!important}
-    .db-seg {background:#153449!important}
-    .db-seg.active {background:var(--lcd-accent)!important;box-shadow:none!important}
+    .db-seg {background:transparent!important;border:1px solid rgba(163, 255, 18, 0.35)!important}
+    .db-seg.on-green {background:var(--lime)!important;border-color:var(--lime)!important;box-shadow:none!important}
+    .db-seg.on-amber {background:var(--warn-amber)!important;border-color:var(--warn-amber)!important;box-shadow:none!important}
+    .db-seg.on-red {background:var(--tx-red)!important;border-color:var(--tx-red)!important;box-shadow:none!important}
+    .db-seg.active {background:var(--lcd-accent)!important;border-color:var(--lcd-accent)!important;box-shadow:none!important}
     .ptt-stage {padding:5px 0!important;display:flex;align-items:center;justify-content:center}
     .btn-ptt {width:116px!important;height:116px!important;border:4px solid var(--lcd-line)!important;border-radius:50%!important;background:var(--lcd-accent)!important;color:#03121a!important;box-shadow:0 5px 0 #03101a!important}
     .btn-ptt .ptt-main,.btn-ptt .ptt-sub {color:#03121a!important;text-shadow:none!important}
@@ -1253,14 +1256,14 @@
     .channel-info-row b {color:var(--lcd-ink);text-align:right}
     .channel-info-hint {color:var(--lcd-muted);font-size:10px;margin-top:8px}
     [data-theme="light"] body {background:#eaf2f5!important}
-    [data-theme="light"] .freq-card,[data-theme="light"] .db-box,[data-theme="light"] .panel-card,[data-theme="light"] .tx-banner,[data-theme="light"] .status-strip {background:#fff!important;border-color:#a9c8d5!important}
-    [data-theme="light"] .freq-value,[data-theme="light"] .tx-name,[data-theme="light"] .qso-sender {color:#087e70!important}
-    [data-theme="light"] .freq-card::before,[data-theme="light"] .freq-top-row,[data-theme="light"] .tx-label,[data-theme="light"] .db-title,[data-theme="light"] .qso-meta-line {color:#416879!important}
-    [data-theme="light"] .op-item,[data-theme="light"] .qso-item,[data-theme="light"] .view-ptt > #panel-radio > div:last-child {background:#edf6fa!important;border-color:#a9c8d5!important}
-    [data-theme="light"] .qso-message,[data-theme="light"] .qso-message-text {color:#102b38!important}
+    [data-theme="light"] .freq-card,[data-theme="light"] .db-box,[data-theme="light"] .panel-card,[data-theme="light"] .tx-banner,[data-theme="light"] .status-strip {background:#fff!important;border-color:#d5dfd4!important}
+    [data-theme="light"] .freq-value,[data-theme="light"] .tx-name,[data-theme="light"] .qso-sender {color:#a3ff12!important}
+    [data-theme="light"] .freq-card::before,[data-theme="light"] .freq-top-row,[data-theme="light"] .tx-label,[data-theme="light"] .db-title,[data-theme="light"] .qso-meta-line {color:#657568!important}
+    [data-theme="light"] .op-item,[data-theme="light"] .qso-item,[data-theme="light"] .view-ptt > #panel-radio > div:last-child {background:#edf6fa!important;border-color:#d5dfd4!important}
+    [data-theme="light"] .qso-message,[data-theme="light"] .qso-message-text {color:#1c2a20!important}
     [data-theme="light"] .ht-tabs {background:#fff!important}
-    [data-theme="light"] .ht-tab-btn.active,[data-theme="light"] .qso-dir.rx,[data-theme="light"] .qso-dir.tx,[data-theme="light"] .op-badge {background:#087e70!important;color:#fff!important}
-    [data-theme="light"] .btn-ptt {background:#087e70!important;color:#fff!important}
+    [data-theme="light"] .ht-tab-btn.active,[data-theme="light"] .qso-dir.rx,[data-theme="light"] .qso-dir.tx,[data-theme="light"] .op-badge {background:#a3ff12!important;color:#17210e!important}
+    [data-theme="light"] .btn-ptt {background:#a3ff12!important;color:#17210e!important}
     [data-theme="light"] .btn-ptt .ptt-main,[data-theme="light"] .btn-ptt .ptt-sub {color:#fff!important}
     @media(min-width:860px) {
       .ht-chassis {max-width:820px!important}
@@ -1287,37 +1290,177 @@
       .qso-note-row input {min-width:0}
     }
 
+
+    :root {--lime:#a3ff12;--lime-bright:#c4ff4d;--lime-dim:#78b51b;--lime-soft:rgba(163,255,18,.12)}
+    .ht-top-bar,.ht-bottom-strip {display:none!important}
+    .ht-tabs {grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin:0;padding:3px!important;gap:4px!important}
+    .ht-tab-btn {font-size:10px;padding:6px 4px!important;min-height:28px;line-height:1.1}
+    .freq-card {text-align:left}
+    .app-card-heading {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--app-border)}
+    .app-title {font-size:clamp(16px,3vw,21px);font-weight:950;letter-spacing:.6px;color:var(--app-text)}
+    .app-subtitle {font-size:9px;letter-spacing:1.5px;color:var(--app-muted);margin-top:3px}
+    .app-live-status {display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+    .live-indicator {display:flex;align-items:center;gap:5px;font-size:9px;font-weight:900;color:var(--app-muted)}
+    .db-seg.on-green,.db-seg.on-amber,.db-seg.on-red {box-shadow:none!important}
+    .btn-ptt {width:100%!important;height:clamp(112px,19vw,164px)!important;border-radius:20px!important;border:2px solid var(--lime)!important;background:var(--lime)!important;color:#10170b!important;box-shadow:none!important}
+    .btn-ptt .ptt-main {font-size:clamp(30px,5vw,42px);text-shadow:none!important;color:#10170b!important}
+    .btn-ptt .ptt-sub {color:#26351a!important;font-size:10px}
+    .btn-ptt.active {background:#d9433a!important;border-color:#d9433a!important;color:#fff!important;transform:none!important}
+    .btn-ptt.active .ptt-main,.btn-ptt.active .ptt-sub {color:#fff!important}
+    .ptt-stage {width:100%;align-items:stretch}
+    .ptt-hidden {display:none!important}
+    .radio-controls {display:flex;flex-direction:column;gap:8px}
+    .ptt-footer {grid-template-columns:1fr}
+    .settings-card {gap:14px}
+    .settings-section {display:flex;flex-direction:column;gap:9px;padding-bottom:12px;border-bottom:1px solid var(--app-border)}
+    .settings-section:last-child {border-bottom:0;padding-bottom:0}
+    .settings-label {font-size:10px;font-weight:900;letter-spacing:1px;color:var(--lime)}
+    .setting-row {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--app-text)}
+    .setting-row select {max-width:55%;background:var(--app-surface-2);color:var(--app-text);border:1px solid var(--app-border);border-radius:8px;padding:8px}
+    .setting-row input[type=checkbox] {width:20px;height:20px;accent-color:var(--lime)}
+    .setting-range {width:100%;accent-color:var(--lime)}
+    .setting-row output {font-family:monospace;font-size:11px;color:var(--lime)}
+    [data-theme="light"] .freq-value,[data-theme="light"] .tx-name {color:var(--lime)!important}
+    [data-theme="light"] .ht-tab-btn.active,[data-theme="light"] .qso-dir.rx,[data-theme="light"] .qso-dir.tx,[data-theme="light"] .op-badge {background:var(--lime)!important;color:#17210e!important}
+    [data-theme="light"] .btn-ptt {background:var(--lime)!important;color:#17210e!important}
+    [data-theme="light"] .btn-ptt .ptt-main,[data-theme="light"] .btn-ptt .ptt-sub {color:#17210e!important}
+    @media(min-width:860px) {
+      .view-ptt.active {display:flex;gap:14px}
+      .view-ptt #panel-radio.active {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);grid-template-areas:"freq freq" "meter banner" "ptt ptt" "controls controls";align-items:stretch;gap:12px}
+      .view-ptt #panel-radio > .freq-card {grid-area:freq}
+      .view-ptt #panel-radio > .db-box {grid-area:meter}
+      .view-ptt #panel-radio > .tx-banner {grid-area:banner}
+      .view-ptt #panel-radio > .ptt-stage {grid-area:ptt}
+      .view-ptt #panel-radio > .radio-controls {grid-area:controls}
+      .view-ptt .ptt-stage {background:transparent;border:0}
+    }
+    @media(max-width:600px) {.app-card-heading{align-items:flex-start;flex-direction:column}.app-live-status{justify-content:flex-start}.ht-tabs{gap:3px}.ht-tab-btn{font-size:9px;padding:6px 2px!important;min-height:26px}.btn-ptt{height:126px!important}.panel-card{min-height:0}}
+
+    /* DX-POC v5: stacked radio console layout */
+    .view-ptt.active {display:flex;flex-direction:column;gap:12px;justify-content:flex-start}
+    .app-main-heading {order:0;margin:0;padding:2px 6px 10px;border-bottom:1px solid var(--app-border)}
+    .ht-tabs {order:1;width:100%}
+    .view-ptt #panel-radio.active {display:flex;flex-direction:column;gap:12px;order:2}
+    .view-ptt #panel-radio > .freq-card {order:1}
+    .view-ptt #panel-radio > .db-box {order:2}
+    .view-ptt #panel-radio > .tx-banner {order:3}
+    .view-ptt #panel-radio > .ptt-stage {order:4}
+    .view-ptt #panel-radio > .radio-controls {order:5}
+    .app-card-heading {margin-bottom:0}
+    .freq-card {min-height:0;padding:18px 16px 16px;background:var(--app-surface);border-color:var(--app-border)}
+    .freq-top-row {font-size:11px;margin-bottom:14px}
+    .freq-value {font-size:clamp(56px,13vw,92px);letter-spacing:2px}
+    .freq-unit {font-size:clamp(15px,3vw,20px)}
+    .freq-sub-row {justify-content:flex-start}
+    .db-box {padding:10px 12px}
+    .tx-banner {min-height:150px;align-items:flex-start;text-align:left;padding:20px 16px;gap:12px}
+    .tx-label {font-size:clamp(13px,3vw,18px);letter-spacing:2px}
+    .tx-name {font-size:clamp(22px,5vw,34px);white-space:normal}
+    .ptt-stage {width:100%;padding:0}
+    .btn-ptt {width:100%!important;height:clamp(220px,42vh,390px)!important;min-height:220px;border-radius:28px!important}
+    .btn-ptt .ptt-main {font-size:clamp(38px,8vw,58px)}
+    .btn-ptt .ptt-sub {font-size:clamp(11px,2.4vw,15px)}
+    .ptt-hint {text-align:center}
+    .radio-controls {border-top:1px solid var(--app-border);padding-top:12px}
+    .ptt-action-footer {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .ptt-action-footer .btn-mini {min-height:54px;font-size:12px}
+    .physical-ptt-setting {display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--app-surface-2);border:1px solid var(--app-border);border-radius:10px}
+    .physical-key-status {font-size:11px;color:var(--app-muted);line-height:1.5;overflow-wrap:anywhere}
+    .physical-ptt-setting .btn-mini {min-height:42px}
+    .ptt-hidden {display:none!important}
+    @media(min-width:860px) {
+      .ht-chassis {max-width:760px}
+      .view-ptt.active {display:flex;grid-template-columns:none}
+      .view-ptt #panel-radio.active {display:flex;grid-template-columns:none}
+      .btn-ptt {height:clamp(240px,34vh,360px)!important}
+    }
+    @media(max-width:600px) {
+      .app-main-heading {flex-direction:row;align-items:center}
+      .app-title {font-size:16px}
+      .app-live-status {justify-content:flex-end}
+      .freq-card {padding:16px 12px}
+      .freq-value {font-size:clamp(48px,12vw,76px)}
+      .tx-banner {min-height:132px}
+      .btn-ptt {height:clamp(210px,38vh,320px)!important;border-radius:24px!important}
+      .ptt-action-footer {grid-template-columns:1fr}
+    }
+
+
+    /* DX-POC v6 refinements */
+    .app-main-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 7px!important;border-bottom:1px solid var(--lcd-line)!important}
+    .app-title {font-family:"Share Tech Mono","Roboto Mono","Courier New",monospace!important;font-size:13px!important;font-weight:800!important;letter-spacing:1.2px!important;line-height:1.1}
+    .app-live-status {margin-left:auto}
+    .app-subtitle {display:none!important}
+    .view-ptt .ht-tabs {order:1!important;margin-top:0!important;width:100%!important;padding:3px!important;gap:4px!important}
+    .ht-tab-btn {padding:6px 4px!important;min-height:28px!important;font-size:10px!important}
+    .view-ptt #panel-radio {order:2!important}
+    .view-ptt #panel-radio > .freq-card {order:1!important;display:flex;flex-direction:column;gap:8px}
+    .freq-card .db-box {width:100%!important;min-height:0!important;margin-top:4px;padding:6px 9px!important;border-radius:6px!important;background:rgba(4,13,21,.55)!important}
+    .freq-card .db-header {margin-bottom:3px!important;align-items:center}
+    .freq-card .db-title {font-size:8px!important;letter-spacing:1px}
+    .freq-card .db-readout {font-size:10px!important}
+    .freq-card .db-track {height:7px!important;gap:2px!important}
+    .freq-card .db-scale {font-size:7px!important;margin-top:2px}
+    .view-ptt #panel-radio > .db-box {display:none!important}
+    .btn-ptt.ptt-disabled,.btn-ptt:disabled {background:#25313a!important;border-color:#354652!important;color:#82939b!important;box-shadow:none!important;filter:grayscale(1);opacity:.72;cursor:not-allowed!important;transform:none!important}
+    .btn-ptt.ptt-disabled .ptt-main,.btn-ptt.ptt-disabled .ptt-sub,.btn-ptt:disabled .ptt-main,.btn-ptt:disabled .ptt-sub {color:#9aa8ae!important}
+    .btn-mini:disabled {opacity:.4;cursor:not-allowed}
+    .freq-value,.freq-unit,.freq-top-row,.db-title,.db-readout,.tx-label,.app-title,.ht-tab-btn,.btn-ptt .ptt-main,.btn-ptt .ptt-sub,.settings-label {
+      font-family:"Share Tech Mono","Roboto Mono","Courier New",monospace!important;
+      font-variant-numeric:tabular-nums;
+    }
+    .freq-value {letter-spacing:3px!important;font-weight:700!important}
+    .tx-label {letter-spacing:2.4px!important}
+    .ht-tab-btn {letter-spacing:1px}
+    @media(max-width:600px) {
+      .app-title {font-size:12px!important}
+      .app-main-heading {padding-bottom:6px!important}
+      .freq-card {gap:7px!important}
+      .freq-card .db-box {padding:5px 7px!important}
+      .freq-card .db-track {height:6px!important}
+      .ht-tab-btn {padding:5px 2px!important;min-height:25px!important;font-size:9px!important}
+    }
+
+    /* FINAL OVERRIDE: Kunci posisi menu tab di atas card frekuensi */
+    #view-ptt.active {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      align-items: stretch !important;
+    }
+    #view-ptt > .app-main-heading {
+      order: -10 !important;
+      width: 100% !important;
+    }
+    #view-ptt > .ht-tabs {
+      order: -5 !important;
+      width: 100% !important;
+      margin: 0 0 2px 0 !important;
+      padding: 3px !important;
+      gap: 4px !important;
+      flex-shrink: 0 !important;
+    }
+    #view-ptt > .ht-tabs .ht-tab-btn {
+      padding: 5px 2px !important;
+      min-height: 26px !important;
+      font-size: 9px !important;
+    }
+    #view-ptt > #panel-radio {
+      order: 1 !important;
+      width: 100% !important;
+    }
+    #view-ptt > #panel-online,
+    #view-ptt > #panel-qso,
+    #view-ptt > #panel-settings {
+      order: 2 !important;
+      width: 100% !important;
+    }
   </style>
 </head>
 <body>
 
   <div class="ht-chassis">
-    <div class="ht-top-bar">
-      <div class="ht-brand">DX-POC <span class="brand-sub">// RADIO CONSOLE</span></div>
-      <div class="header-actions"><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Ganti tema">☀ Light</button><div class="led-wrap">
-        <span id="led-label">PWR</span>
-        <div id="led" class="led-indicator"></div>
-      </div></div>
-    </div>
-
-    <div class="speaker-grill">
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-
-    <div class="ht-screen">
-      <!-- Status Bar -->
-      <div class="status-strip">
-        <div class="status-left">
-          <span id="status-dot" class="dot"></span>
-          <span id="status-text">OFFLINE</span>
-        </div>
-        <div class="status-right">
-          <span id="rx-only-chip" class="status-chip rx-only">RX ONLY</span>
-          <span id="ops-badge" class="status-chip">0 OP</span>
-        </div>
-      </div>
-
-      <!-- ==============================
+    <div class="ht-screen">    <!-- ==============================
            TAMPILAN 1: SETTING AWAL
            ============================== -->
       <section id="view-setup" class="view active">
@@ -1377,10 +1520,19 @@
            TAMPILAN 2: HALAMAN PTT
            ============================== -->
       <section id="view-ptt" class="view">
-        <div class="ht-tabs" role="tablist" aria-label="Mode Layar HT">
-          <button id="tab-radio" class="ht-tab-btn" type="button" hidden>PTT RADIO</button>
+        <div class="app-card-heading app-main-heading">
+          <div class="app-title">DX-POC DIGITAL HT</div>
+          <div class="app-live-status">
+            <span class="live-indicator"><i id="status-dot" class="dot"></i><span id="status-text">OFFLINE</span></span>
+            <span id="rx-only-chip" class="status-chip rx-only">RX ONLY</span>
+            <span id="ops-badge" class="status-chip">0 OP</span>
+          </div>
+        </div>
+        <div class="ht-tabs" role="tablist" aria-label="Menu radio">
+          <button id="tab-radio" class="ht-tab-btn active" type="button" onclick="switchPttTab('radio')">RADIO</button>
           <button id="tab-online" class="ht-tab-btn" type="button" onclick="switchPttTab('online')">ONLINE (<span id="tab-online-count">1</span>)</button>
-          <button id="tab-qso" class="ht-tab-btn active" type="button" onclick="switchPttTab('qso')">QSO LOG (<span id="tab-qso-count">0</span>)</button>
+          <button id="tab-qso" class="ht-tab-btn" type="button" onclick="switchPttTab('qso')">QSO LOG (<span id="tab-qso-count">0</span>)</button>
+          <button id="tab-settings" class="ht-tab-btn" type="button" onclick="switchPttTab('settings')">SETTING</button>
         </div>
 
         <div id="panel-radio" class="subtab-panel active">
@@ -1401,16 +1553,9 @@
           <div class="freq-sub-row">
             <span id="ptt-tone" class="tone-badge">CSQ / OPEN</span>
           </div>
-        </div>
-
-        <div id="tx-banner" class="tx-banner">
-          <div id="tx-banner-label" class="tx-label">STANDBY (RX)</div>
-          <div id="tx-banner-name" class="tx-name">Menunggu sinyal...</div>
-        </div>
-
-        <div class="db-box">
+        <div class="db">
           <div class="db-header">
-            <span class="db-title">AUDIO LEVEL // dB METER</span>
+            <span class="db-title"></span>
             <span id="db-value" class="db-readout">-60.0 dB</span>
           </div>
           <div id="db-track" class="db-track"></div>
@@ -1418,43 +1563,31 @@
             <span>-60</span><span>-40</span><span>-20</span><span>-10</span><span>0 dB</span>
           </div>
         </div>
+        
+
+        </div>
+
+        <div id="tx-banner" class="tx-banner">
+          <div id="tx-banner-label" class="tx-label">STANDBY (RX)</div>
+          <div id="tx-banner-name" class="tx-name">Menunggu sinyal...</div>
+        </div>
 
         <div class="ptt-stage">
-          <button id="btn-ptt" class="btn-ptt"
-            onmousedown="startTX()" onmouseup="stopTX()" onmouseleave="stopTX()"
-            ontouchstart="handleTouchStart(event)" ontouchend="handleTouchEnd(event)" ontouchcancel="handleTouchEnd(event)">
+          <button id="btn-ptt" class="btn-ptt" type="button"
+            onpointerdown="handlePttPress(event)" onpointerup="handlePttRelease(event)"
+            onpointerleave="handlePttRelease(event)" onpointercancel="handlePttRelease(event)"
+            oncontextmenu="event.preventDefault()">
             <span id="ptt-main" class="ptt-main">PTT</span>
             <span id="ptt-sub" class="ptt-sub">TAHAN UNTUK BICARA</span>
           </button>
           <div id="ptt-hint" class="ptt-hint">Tahan tombol di atas atau tekan <b>SPASI</b></div>
         </div>
 
-        <div>
-          <div class="dsp-strip" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;">
-            <div style="background:#070d0a;border:1px solid #1b2e22;border-radius:8px;padding:6px 8px;">
-              <div style="display:flex;justify-content:space-between;font-family:'Courier New',monospace;font-size:9px;color:#728576;margin-bottom:3px;">
-                <span>SQL GATE</span>
-                <span id="sql-val" style="color:#a3ff12;">-42 dB</span>
-              </div>
-              <input id="slider-sql" type="range" min="-55" max="-20" step="1" value="-42" oninput="updateSqlLabel()" style="width:100%;accent-color:#a3ff12;height:14px;cursor:pointer;" />
-            </div>
-            <div style="background:#070d0a;border:1px solid #1b2e22;border-radius:8px;padding:6px 8px;">
-              <div style="display:flex;justify-content:space-between;font-family:'Courier New',monospace;font-size:9px;color:#728576;margin-bottom:3px;">
-                <span>NR / BAND</span>
-                <span id="nr-val" style="color:#a3ff12;">280-3.2k</span>
-              </div>
-              <select id="select-nr" onchange="applyNrProfile()" style="width:100%;background:#0a120e;color:#eef5ee;border:1px solid #1b2e22;border-radius:5px;font-family:'Courier New',monospace;font-size:10px;font-weight:800;padding:2px 4px;">
-                <option value="comm">COMM (280-3.2k)</option>
-                <option value="heavy">HEAVY (380-2.6k)</option>
-                <option value="wide">WIDE (120-5k)</option>
-              </select>
-            </div>
-          </div>
+        <div class="radio-controls">
           <div id="ops-list-inline" class="ops-pill">Channel aktif: 1 operator</div>
-          <div class="ptt-footer">
-            <button id="btn-lock" class="btn-mini" onclick="toggleLockTX()">LOCK TX</button>
-            <button id="btn-moni" class="btn-mini" onclick="handleMonitorOrRetry()">MONITOR</button>
-            <button class="btn-mini danger" onclick="backToSettings()">SETTING</button>
+          <div class="ptt-footer ptt-action-footer">
+            <button id="btn-ptt-lock" class="btn-mini" type="button" onclick="togglePttLock()">PTT LOCK: OFF</button>
+            <button class="btn-mini danger" onclick="backToSettings()">KELUAR CHANNEL</button>
           </div>
         </div>
         </div>
@@ -1469,6 +1602,41 @@
           </div>
         </div>
 
+        <div id="panel-settings" class="subtab-panel is-side">
+          <div class="panel-card settings-card">
+            <div class="panel-head"><span>PENGATURAN RADIO & AUDIO</span></div>
+            <div class="settings-section">
+              <div class="settings-label">TAMPILAN</div>
+              <label class="setting-row"><span>Tema aplikasi</span><select id="setting-theme" onchange="setTheme(this.value)"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+              <label class="setting-row"><span>Sembunyikan tombol PTT</span><input id="setting-hide-ptt" type="checkbox" onchange="togglePttVisibility(this.checked)"></label>
+              <label class="setting-row"><span>Mode RX Only (nonaktifkan TX)</span><input id="setting-rx-only" type="checkbox" onchange="setRxOnlyMode(this.checked)"></label>
+              <div class="physical-ptt-setting">
+                <div class="settings-label">KONTROL TOMBOL FISIK</div>
+                <div class="physical-key-status" id="physical-key-status">Belum ada tombol fisik yang dipetakan.</div>
+                <button class="btn-mini" id="btn-map-physical" type="button" onclick="beginPhysicalKeyCapture()">PILIH TOMBOL FISIK</button>
+                <button class="btn-mini danger" id="btn-clear-physical" type="button" onclick="clearPhysicalKey()" hidden>HAPUS PEMETAAN</button>
+                <div class="field-hint">Ketuk tombol pilih, lalu tekan tombol fisik yang ingin digunakan sebagai PTT. Setelah berhasil, tombol PTT di layar otomatis disembunyikan.</div>
+              </div>
+            </div>
+            <div class="settings-section">
+              <div class="settings-label">AUDIO TX</div>
+              <label class="setting-row"><span>Gain mikrofon</span><output id="tx-gain-value">100%</output></label>
+              <input id="setting-tx-gain" class="setting-range" type="range" min="50" max="200" value="100" oninput="applyAudioSettings()">
+              <label class="setting-row"><span>Filter TX</span><select id="select-nr" onchange="applyNrProfile()"><option value="comm">COMM (280–3.2k)</option><option value="heavy">HEAVY (380–2.6k)</option><option value="wide">WIDE (120–5k)</option></select></label>
+              <label class="setting-row"><span>Squelch TX</span><output id="sql-val">-42 dB</output></label>
+              <input id="slider-sql" class="setting-range" type="range" min="-55" max="-20" step="1" value="-42" oninput="updateSqlLabel()">
+            </div>
+            <div class="settings-section">
+              <div class="settings-label">AUDIO RX</div>
+              <label class="setting-row"><span>Volume penerimaan</span><output id="rx-volume-value">100%</output></label>
+              <input id="setting-rx-volume" class="setting-range" type="range" min="0" max="150" value="100" oninput="applyAudioSettings()">
+              <label class="setting-row"><span>Filter RX</span><select id="setting-rx-filter" onchange="applyAudioSettings()"><option value="comm">COMM (260–3.1k)</option><option value="wide">WIDE (120–5k)</option><option value="heavy">HEAVY (380–2.6k)</option></select></label>
+              <label class="setting-row"><span>Squelch RX</span><output id="rx-sql-value">-55 dB</output></label>
+              <input id="setting-rx-sql" class="setting-range" type="range" min="-60" max="-25" step="1" value="-55" oninput="applyAudioSettings()">
+            </div>
+          </div>
+        </div>
+
         <div id="channel-info" class="channel-info" hidden role="dialog" aria-modal="true" aria-labelledby="channel-info-title">
           <div class="channel-info-card">
             <div class="channel-info-head"><strong id="channel-info-title">INFO KANAL</strong><button type="button" class="info-close" onclick="toggleChannelInfo(false)" aria-label="Tutup">×</button></div>
@@ -1478,7 +1646,7 @@
           </div>
         </div>
 
-        <div id="panel-qso" class="subtab-panel is-side active">
+        <div id="panel-qso" class="subtab-panel is-side">
           <div class="panel-card">
             <div class="panel-head">
               <span>QSO LOGBOOK (TX / RX)</span>
@@ -1508,21 +1676,27 @@
 
   <script>
     (() => {
-      const root = document.documentElement;
-      const button = document.getElementById('theme-toggle');
-      let theme = 'dark';
-      try { theme = localStorage.getItem('dxpoc-theme') || 'dark'; } catch (_) {}
-      const apply = () => {
-        root.dataset.theme = theme;
-        button.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
-        button.setAttribute('aria-label', theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap');
+      const root=document.documentElement;
+      let theme='dark';
+      try { theme=localStorage.getItem('dxpoc-theme')||'dark'; } catch (_) {}
+      window.setTheme=(value)=>{
+        theme=value==='light'?'light':'dark';
+        root.dataset.theme=theme;
+        const select=document.getElementById('setting-theme');
+        if(select) select.value=theme;
+        try { localStorage.setItem('dxpoc-theme',theme); } catch (_) {}
       };
-      button.addEventListener('click', () => {
-        theme = theme === 'dark' ? 'light' : 'dark';
-        apply();
-        try { localStorage.setItem('dxpoc-theme', theme); } catch (_) {}
+      root.dataset.theme=theme;
+      document.addEventListener('DOMContentLoaded',()=>{
+        const select=document.getElementById('setting-theme');
+        if(select) select.value=theme;
+        try {
+          const hidden=localStorage.getItem('dxpoc-hide-ptt')==='1';
+          const control=document.getElementById('setting-hide-ptt');
+          if(control) control.checked=hidden;
+          if(hidden) document.querySelector('.ptt-stage')?.classList.add('ptt-hidden');
+        } catch (_) {}
       });
-      apply();
     })();
   </script>
 
@@ -1551,13 +1725,14 @@
     let rawMicStream = null;
     let processedStream = null;
     let micSourceNode = null;
+    let micGainNode = null;
     let highPassFilter = null;
     let lowPassFilter = null;
     let notchFilter = null;
     let compressorNode = null;
     let squelchGainNode = null;
     let txGateGainNode = null;
-    let monitorGainNode = null;
+
     let micAnalyser = null;
     let hasMic = false;
     let squelchOpen = false;
@@ -1574,8 +1749,7 @@
 
     let isConnected = false;
     let isTransmitting = false;
-    let isTxLocked = false;
-    let isMonitorOn = false;
+
     let stopTxTimeout = null;
     let heartbeatTimer = null;
 
@@ -1679,41 +1853,24 @@
       const led = document.getElementById('led');
       const ledLabel = document.getElementById('led-label');
       const dot = document.getElementById('status-dot');
-      led.className = 'led-indicator' + (mode ? ' ' + mode : '');
+      if (led) led.className = 'led-indicator' + (mode ? ' ' + mode : '');
       dot.className = 'dot' + (mode === 'rx' ? ' on' : mode === 'tx' ? ' tx' : mode === 'connecting' ? ' warn' : '');
-      ledLabel.textContent = mode === 'tx' ? 'TX' : mode === 'rx' ? 'RX' : mode === 'connecting' ? 'NET' : 'PWR';
+      if (ledLabel) ledLabel.textContent = mode === 'tx' ? 'TX' : mode === 'rx' ? 'RX' : mode === 'connecting' ? 'NET' : 'PWR';
     }
 
     function updateMicUi() {
-      const btnPtt = document.getElementById('btn-ptt');
-      const pttMain = document.getElementById('ptt-main');
-      const pttSub = document.getElementById('ptt-sub');
-      const pttHint = document.getElementById('ptt-hint');
-      const btnLock = document.getElementById('btn-lock');
-      const btnMoni = document.getElementById('btn-moni');
-      const rxChip = document.getElementById('rx-only-chip');
-
-      if (hasMic) {
-        btnPtt.disabled = false;
-        pttMain.textContent = 'PTT';
-        pttSub.textContent = isTransmitting ? 'ON-AIR BICARA...' : 'TAHAN UNTUK BICARA';
-        pttHint.innerHTML = 'Tahan tombol di atas atau tekan <b>SPASI</b>';
-        btnLock.disabled = false;
-        btnMoni.classList.remove('retry');
-        btnMoni.textContent = 'MONITOR';
+      const btnPtt=document.getElementById('btn-ptt'), pttMain=document.getElementById('ptt-main');
+      const pttSub=document.getElementById('ptt-sub'), pttHint=document.getElementById('ptt-hint');
+      const rxChip=document.getElementById('rx-only-chip');
+      if(hasMic) {
+        btnPtt.disabled=false; pttMain.textContent='PTT';
+        pttSub.textContent=isTransmitting?'ON-AIR BICARA...':'TAHAN UNTUK BICARA';
+        pttHint.innerHTML='Tahan tombol di atas atau tekan <b>SPASI</b>';
         rxChip.classList.remove('show');
       } else {
-        btnPtt.disabled = true;
-        btnPtt.classList.remove('active');
-        pttMain.textContent = 'RX';
-        pttSub.textContent = 'MODE DENGAR (NO MIC)';
-        pttHint.textContent = 'Mic tidak ditemukan. Anda tetap bisa mendengar channel.';
-        btnLock.disabled = true;
-        btnLock.classList.remove('on');
-        btnLock.textContent = 'LOCK TX';
-        btnMoni.classList.remove('on');
-        btnMoni.classList.add('retry');
-        btnMoni.textContent = 'RETRY MIC';
+        btnPtt.disabled=true; btnPtt.classList.remove('active');
+        pttMain.textContent='RX'; pttSub.textContent='MODE DENGAR (NO MIC)';
+        pttHint.textContent='Mic tidak ditemukan. Anda tetap bisa mendengar channel.';
         rxChip.classList.add('show');
       }
     }
@@ -1752,6 +1909,8 @@
         });
 
         micSourceNode = audioCtx.createMediaStreamSource(rawMicStream);
+        micGainNode = audioCtx.createGain();
+        micGainNode.gain.value = Number(document.getElementById('setting-tx-gain')?.value || 100) / 100;
 
         highPassFilter = audioCtx.createBiquadFilter();
         highPassFilter.type = 'highpass';
@@ -1784,14 +1943,12 @@
         squelchGainNode.gain.value = 0.0;
 
         txGateGainNode = audioCtx.createGain();
-        txGateGainNode.gain.value = (isTransmitting || isMonitorOn) ? 1.0 : 0.0;
-
-        monitorGainNode = audioCtx.createGain();
-        monitorGainNode.gain.value = isMonitorOn ? 0.55 : 0.0;
+        txGateGainNode.gain.value = isTransmitting ? 1.0 : 0.0;
 
         const dest = audioCtx.createMediaStreamDestination();
 
-        micSourceNode.connect(highPassFilter);
+        micSourceNode.connect(micGainNode);
+        micGainNode.connect(highPassFilter);
         highPassFilter.connect(lowPassFilter);
         lowPassFilter.connect(notchFilter);
         notchFilter.connect(compressorNode);
@@ -1799,8 +1956,6 @@
         compressorNode.connect(squelchGainNode);
         squelchGainNode.connect(txGateGainNode);
         txGateGainNode.connect(dest);
-        txGateGainNode.connect(monitorGainNode);
-        monitorGainNode.connect(audioCtx.destination);
 
         applyNrProfile();
 
@@ -1820,8 +1975,6 @@
     }
 
     async function retryMic() {
-      const btnMoni = document.getElementById('btn-moni');
-      btnMoni.textContent = 'CEK MIC...';
       const ok = await initAudioEngine();
       if (ok && processedStream) {
         const newTrack = processedStream.getAudioTracks()[0];
@@ -1907,6 +2060,7 @@
       setLed('connecting');
 
       showView('ptt');
+      updatePttAvailability();
       btn.disabled = false;
       btn.textContent = 'ON-AIR & BUKA PTT';
 
@@ -1958,9 +2112,6 @@
     }
 
     function backToSettings() {
-      isTxLocked = false;
-      isMonitorOn = false;
-      if (monitorGainNode) monitorGainNode.gain.value = 0.0;
 
       forceStopTX(false);
       publishSignal({ type: 'leave' });
@@ -2134,13 +2285,19 @@
             rxComp.ratio.value = 4;
             const an = audioCtx.createAnalyser();
             an.fftSize = 512;
+            const rxGain = audioCtx.createGain();
+            rxGain.gain.value = Number(document.getElementById('setting-rx-volume')?.value || 100) / 100;
             src.connect(rxHp);
             rxHp.connect(rxLp);
             rxLp.connect(rxComp);
             rxComp.connect(an);
-            an.connect(audioCtx.destination);
+            an.connect(rxGain);
+            rxGain.connect(audioCtx.destination);
             peers[peerId].sourceNode = src;
             peers[peerId].analyser = an;
+            peers[peerId].rxHp = rxHp;
+            peers[peerId].rxLp = rxLp;
+            peers[peerId].audioGain = rxGain;
           } catch (_) {
             audioEl.muted = false;
           }
@@ -2357,17 +2514,226 @@
       `).join('');
     }
 
-    function switchPttTab(tabName) {
-      const selected = tabName === 'online' ? 'online' : 'qso';
-      document.getElementById('panel-radio')?.classList.add('active');
-      document.getElementById('panel-online')?.classList.toggle('active', selected === 'online');
-      document.getElementById('panel-qso')?.classList.toggle('active', selected === 'qso');
-      document.getElementById('tab-online')?.classList.toggle('active', selected === 'online');
-      document.getElementById('tab-qso')?.classList.toggle('active', selected === 'qso');
-      if (selected === 'online') renderOnlineList();
-      else renderQsoList();
+
+    const DX_SETTINGS_KEY = 'dxpoc-user-settings-v1';
+    const DX_PERSIST_IDS = [
+      'input-freq','input-pin','input-callsign','input-city','select-preset',
+      'setting-theme','setting-hide-ptt','setting-rx-only',
+      'setting-tx-gain','select-nr','slider-sql',
+      'setting-rx-volume','setting-rx-filter','setting-rx-sql'
+    ];
+
+    function saveUserSettings() {
+      const data = {};
+      DX_PERSIST_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) data[id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      try { localStorage.setItem(DX_SETTINGS_KEY, JSON.stringify(data)); } catch (_) {}
     }
 
+    function loadUserSettings() {
+      let data = {};
+      try { data = JSON.parse(localStorage.getItem(DX_SETTINGS_KEY) || '{}') || {}; } catch (_) {}
+      DX_PERSIST_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || !(id in data)) return;
+        if (el.type === 'checkbox') el.checked = !!data[id];
+        else el.value = data[id];
+      });
+      if (data['setting-theme']) setTheme(data['setting-theme']);
+      if (data['setting-hide-ptt'] !== undefined) togglePttVisibility(!!data['setting-hide-ptt']);
+      setRxOnlyMode(!!data['setting-rx-only'], false);
+      applyAudioSettings();
+      updateSqlLabel();
+    }
+
+    document.addEventListener('input', e => {
+      if (DX_PERSIST_IDS.includes(e.target?.id)) saveUserSettings();
+    });
+    document.addEventListener('change', e => {
+      if (DX_PERSIST_IDS.includes(e.target?.id)) saveUserSettings();
+    });
+
+    let rxOnlyMode = false;
+    function setRxOnlyMode(enabled, persist = true) {
+      rxOnlyMode = !!enabled;
+      const toggle = document.getElementById('setting-rx-only');
+      if (toggle) toggle.checked = rxOnlyMode;
+      if (rxOnlyMode) {
+        if (isTransmitting) forceStopTX(false);
+        pttLockEnabled = false;
+        pttLockActive = false;
+        updatePttLockUI();
+      }
+      updatePttAvailability();
+      if (persist) saveUserSettings();
+    }
+
+    function updatePttAvailability() {
+      const unavailable = rxOnlyMode || !hasMic;
+      const button = document.getElementById('btn-ptt');
+      const lock = document.getElementById('btn-ptt-lock');
+      const main = document.getElementById('ptt-main');
+      const sub = document.getElementById('ptt-sub');
+      const hint = document.getElementById('ptt-hint');
+      if (button) {
+        button.disabled = unavailable;
+        button.classList.toggle('ptt-disabled', unavailable);
+        button.setAttribute('aria-disabled', String(unavailable));
+      }
+      if (lock) {
+        lock.disabled = rxOnlyMode || !hasMic;
+        lock.title = lock.disabled ? 'PTT Lock tidak tersedia pada mode RX Only / tanpa mikrofon' : '';
+      }
+      if (main && unavailable) main.textContent = 'RX';
+      else if (main) main.textContent = 'PTT';
+      if (sub && unavailable) sub.textContent = rxOnlyMode ? 'MODE RX ONLY — TX DINONAKTIFKAN' : 'MODE DENGAR (NO MIC)';
+      else if (sub) sub.textContent = pttLockEnabled ? 'KETUK UNTUK TX / RX' : 'TAHAN UNTUK BICARA';
+      if (hint && unavailable) hint.textContent = rxOnlyMode ? 'Mode RX Only aktif. Transmisi dinonaktifkan.' : 'Mikrofon tidak tersedia — hanya dapat menerima audio.';
+      else if (hint) hint.innerHTML = 'Tahan tombol di atas atau tekan <b>SPASI</b>';
+    }
+
+    function switchPttTab(tabName) {
+      const selected=['radio','online','qso','settings'].includes(tabName)?tabName:'radio';
+      ['radio','online','qso','settings'].forEach(name=>{
+        document.getElementById(`panel-${name}`)?.classList.toggle('active',selected===name);
+        document.getElementById(`tab-${name}`)?.classList.toggle('active',selected===name);
+      });
+      if(selected==='online') renderOnlineList();
+      if(selected==='qso') renderQsoList();
+    }
+    let pttLockEnabled = false;
+    let pttLockActive = false;
+    let physicalPttCode = '';
+    let physicalPttKey = '';
+    let physicalKeyCapture = false;
+    let physicalKeyDown = false;
+
+    function togglePttVisibility(hidden) {
+      const checkbox = document.getElementById('setting-hide-ptt');
+      if (checkbox) checkbox.checked = !!hidden;
+      document.querySelector('.ptt-stage')?.classList.toggle('ptt-hidden',!!hidden);
+      try { localStorage.setItem('dxpoc-hide-ptt',hidden?'1':'0'); } catch (_) {}
+    }
+
+    function updatePttLockUI() {
+      const btn = document.getElementById('btn-ptt-lock');
+      if (!btn) return;
+      btn.textContent = `PTT LOCK: ${pttLockEnabled ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('on', pttLockEnabled);
+      btn.setAttribute('aria-pressed', String(pttLockEnabled));
+    }
+
+    function togglePttLock() {
+      pttLockEnabled = !pttLockEnabled;
+      pttLockActive = false;
+      if (!pttLockEnabled && isTransmitting) forceStopTX(true);
+      updatePttLockUI();
+      try { localStorage.setItem('dxpoc-ptt-lock', pttLockEnabled ? '1' : '0'); } catch (_) {}
+    }
+
+    function physicalKeyLabel(code, key) {
+      const names = {AudioVolumeUp:'Volume Up',AudioVolumeDown:'Volume Down',AudioVolumeMute:'Mute',MediaPlayPause:'Play/Pause'};
+      return names[code] || key || code;
+    }
+
+    function renderPhysicalKeyStatus(message) {
+      const el = document.getElementById('physical-key-status');
+      const clear = document.getElementById('btn-clear-physical');
+      if (el) el.textContent = message || (physicalPttCode ? `Tombol aktif: ${physicalKeyLabel(physicalPttCode,physicalPttKey)} (${physicalPttCode})` : 'Belum ada tombol fisik yang dipetakan.');
+      if (clear) clear.hidden = !physicalPttCode;
+    }
+
+    function beginPhysicalKeyCapture() {
+      physicalKeyCapture = true;
+      renderPhysicalKeyStatus('MENUNGGU RESPON TOMBOL — tekan salah satu tombol fisik sekarang...');
+      const btn = document.getElementById('btn-map-physical');
+      if (btn) btn.textContent = 'MENUNGGU TOMBOL...';
+    }
+
+    function clearPhysicalKey() {
+      physicalPttCode = '';
+      physicalPttKey = '';
+      physicalKeyDown = false;
+      try { localStorage.removeItem('dxpoc-physical-ptt-code'); localStorage.removeItem('dxpoc-physical-ptt-key'); } catch (_) {}
+      renderPhysicalKeyStatus();
+      const btn = document.getElementById('btn-map-physical');
+      if (btn) btn.textContent = 'PILIH TOMBOL FISIK';
+      togglePttVisibility(false);
+    }
+
+    function handlePttPress(event) {
+      if (event) { event.preventDefault(); event.currentTarget?.setPointerCapture?.(event.pointerId); }
+      if (rxOnlyMode) return;
+      if (pttLockEnabled) {
+        if (pttLockActive) {
+          pttLockActive = false;
+          forceStopTX(true);
+        } else {
+          if (!isConnected || !hasMic) return;
+          pttLockActive = true;
+          startTX();
+        }
+      } else startTX();
+    }
+
+    function handlePttRelease(event) {
+      if (event) event.preventDefault();
+      if (!pttLockEnabled) stopTX();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (physicalKeyCapture) {
+        if (['ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        physicalPttCode = e.code;
+        physicalPttKey = e.key;
+        physicalKeyCapture = false;
+        try { localStorage.setItem('dxpoc-physical-ptt-code',physicalPttCode); localStorage.setItem('dxpoc-physical-ptt-key',physicalPttKey); } catch (_) {}
+        renderPhysicalKeyStatus();
+        const btn = document.getElementById('btn-map-physical');
+        if (btn) btn.textContent = 'GANTI TOMBOL FISIK';
+        togglePttVisibility(true);
+        return;
+      }
+      if (!physicalPttCode || e.code !== physicalPttCode || e.repeat) return;
+      if (rxOnlyMode) return;
+      if (!document.getElementById('view-ptt')?.classList.contains('active')) return;
+      e.preventDefault();
+      if (pttLockEnabled) {
+        if (pttLockActive) { pttLockActive = false; forceStopTX(true); }
+        else { if (!isConnected || !hasMic) return; pttLockActive = true; startTX(); }
+      } else {
+        physicalKeyDown = true;
+        startTX();
+      }
+    }, true);
+
+    document.addEventListener('keyup', (e) => {
+      if (!physicalPttCode || e.code !== physicalPttCode) return;
+      if (physicalKeyDown && !pttLockEnabled) stopTX();
+      physicalKeyDown = false;
+    }, true);
+    function applyAudioSettings() {
+      const tx=Number(document.getElementById('setting-tx-gain')?.value||100);
+      const rx=Number(document.getElementById('setting-rx-volume')?.value||100);
+      const rxSql=Number(document.getElementById('setting-rx-sql')?.value||-55);
+      document.getElementById('tx-gain-value').textContent=`${tx}%`;
+      document.getElementById('rx-volume-value').textContent=`${rx}%`;
+      document.getElementById('rx-sql-value').textContent=`${rxSql} dB`;
+      if(micGainNode) micGainNode.gain.value=tx/100;
+      const mode=document.getElementById('setting-rx-filter')?.value||'comm';
+      const limits=mode==='wide'?[120,5000]:mode==='heavy'?[380,2600]:[260,3100];
+      Object.values(peers).forEach(peer=>{
+        if(peer.rxHp) peer.rxHp.frequency.value=limits[0];
+        if(peer.rxLp) peer.rxLp.frequency.value=limits[1];
+        peer.rxBaseGain=rx/100;
+        peer.rxSquelchThreshold=rxSql;
+        if(peer.audioGain) peer.audioGain.gain.value=rx/100;
+      });
+    }
     function toggleChannelInfo(show) {
       const panel = document.getElementById('channel-info');
       if (!panel) return;
@@ -2413,7 +2779,7 @@
     }
 
     function startTX() {
-      if (!isConnected || !hasMic) return;
+      if (rxOnlyMode || !isConnected || !hasMic) return;
       if (stopTxTimeout) {
         clearTimeout(stopTxTimeout);
         stopTxTimeout = null;
@@ -2437,7 +2803,7 @@
     }
 
     function stopTX() {
-      if (!isTransmitting || isTxLocked) return;
+      if (!isTransmitting) return;
       stopTxTimeout = setTimeout(() => forceStopTX(true), 220);
     }
 
@@ -2449,9 +2815,10 @@
         recordQsoEntry({ dir: 'TX', station: myDisplayName, durationSec: txDuration });
       }
       isTransmitting = false;
+      pttLockActive = false;
       squelchOpen = false;
       if (squelchGainNode && audioCtx) squelchGainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
-      if (!isMonitorOn) setTxAudioOpen(false);
+      setTxAudioOpen(false);
       if (withBeep) playRogerBeep();
 
       const btn = document.getElementById('btn-ptt');
@@ -2464,63 +2831,26 @@
       updateTransmitterBanner();
     }
 
-    function toggleLockTX() {
-      if (!isConnected || !hasMic) return;
-      isTxLocked = !isTxLocked;
-      const btn = document.getElementById('btn-lock');
-      if (isTxLocked) {
-        btn.classList.add('on');
-        btn.textContent = 'UNLOCK TX';
-        startTX();
-      } else {
-        btn.classList.remove('on');
-        btn.textContent = 'LOCK TX';
-        forceStopTX(true);
-      }
-    }
-
-    function handleMonitorOrRetry() {
-      if (!hasMic) {
-        retryMic();
-        return;
-      }
-      toggleMonitor();
-    }
-
-    function toggleMonitor() {
-      if (!audioCtx || !hasMic) return;
-      isMonitorOn = !isMonitorOn;
-      const btn = document.getElementById('btn-moni');
-      if (isMonitorOn) {
-        btn.classList.add('on');
-        setTxAudioOpen(true);
-        if (monitorGainNode) monitorGainNode.gain.value = 0.75;
-      } else {
-        btn.classList.remove('on');
-        if (!isTransmitting) setTxAudioOpen(false);
-        if (monitorGainNode) monitorGainNode.gain.value = 0.0;
-      }
-    }
-
     function handleTouchStart(e) { e.preventDefault(); startTX(); }
     function handleTouchEnd(e) { e.preventDefault(); stopTX(); }
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && document.getElementById('view-ptt').classList.contains('active')) {
-        if (document.activeElement.tagName !== 'INPUT') {
-          e.preventDefault();
-          startTX();
-        }
+      if (e.code === 'Space' && !physicalPttCode && document.getElementById('view-ptt').classList.contains('active') && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        if (pttLockEnabled) {
+          if (pttLockActive) { pttLockActive = false; forceStopTX(true); }
+          else { if (!isConnected || !hasMic) return; pttLockActive = true; startTX(); }
+        } else startTX();
       }
     });
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space' && document.getElementById('view-ptt').classList.contains('active')) {
+      if (e.code === 'Space' && !physicalPttCode && document.getElementById('view-ptt').classList.contains('active')) {
         e.preventDefault();
-        stopTX();
+        if (!pttLockEnabled) stopTX();
       }
     });
     window.addEventListener('blur', () => {
-      if (isTransmitting && !isTxLocked) forceStopTX(true);
+      if (isTransmitting) forceStopTX(true);
     });
 
     function computeRmsDb(analyser, buf) {
@@ -2542,19 +2872,25 @@
       function tick() {
         let db = -60;
 
-        if ((isTransmitting || isMonitorOn) && micAnalyser) {
+        if (isTransmitting && micAnalyser) {
           db = computeRmsDb(micAnalyser, buf);
         } else {
           for (const id in peers) {
             if (peers[id].analyser) {
               const pDb = computeRmsDb(peers[id].analyser, buf);
               if (pDb > db) db = pDb;
+              const peer=peers[id];
+              if(peer.audioGain && audioCtx) {
+                const threshold=Number(document.getElementById('setting-rx-sql')?.value ?? -55);
+                const target=pDb >= threshold ? (peer.rxBaseGain ?? 1) : 0;
+                peer.audioGain.gain.setTargetAtTime(target,audioCtx.currentTime,0.035);
+              }
             }
           }
         }
 
         // Squelch Gate TX (mencegah desis bocor saat jeda bicara)
-        if ((isTransmitting || isMonitorOn) && micAnalyser && squelchGainNode && audioCtx) {
+        if (isTransmitting && micAnalyser && squelchGainNode && audioCtx) {
           const threshold = parseFloat(document.getElementById('slider-sql')?.value ?? -42);
           const nowMs = performance.now();
           if (db >= threshold) {
@@ -2585,6 +2921,20 @@
       }
       tick();
     }
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        pttLockEnabled = localStorage.getItem('dxpoc-ptt-lock') === '1';
+        physicalPttCode = localStorage.getItem('dxpoc-physical-ptt-code') || '';
+        physicalPttKey = localStorage.getItem('dxpoc-physical-ptt-key') || '';
+      } catch (_) {}
+      updatePttLockUI();
+      renderPhysicalKeyStatus();
+      if (physicalPttCode) togglePttVisibility(true);
+      loadUserSettings();
+      updatePttAvailability();
+    });
   </script>
 </body>
 </html>
